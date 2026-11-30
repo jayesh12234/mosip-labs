@@ -1179,6 +1179,25 @@ def test_robustness_sleep_and_raw_throws_block(svc, tmp_path):
     assert {"ROB-003", "ROB-004"} <= found
 
 
+def test_robustness_ignores_code_only_moved_by_git_mv(svc, tmp_path):
+    """Issue #140: a renamed file is diffed against its source; moved lines are not 'added'."""
+    src = svc / "src/main/java/x/Legacy.java"
+    src.write_text("class Legacy {\n  int f() { try { return 1; } catch (Exception e) { log.warn(e); } }\n"
+                   "  void g() { System.out.println(1); }\n}\n", encoding="utf-8")
+    base = commit_all(svc, "legacy")
+    (svc / "src/main/java/y").mkdir(parents=True)
+    git(svc, "mv", "src/main/java/x/Legacy.java", "src/main/java/y/Legacy.java")
+    d = doc(implementation={"robustness": ROB}, scope={**doc()["scope"], "approved_paths": ["src/main/java/**"]})
+    found = ids(robustness.run(str(svc), base, write(tmp_path, d)))
+    assert {"ROB-001", "ROB-002", "ROB-003", "ROB-004"}.isdisjoint(found)
+    assert "STD-003" not in ids(coding_standards.run(str(svc), base, write(tmp_path, d)))
+    # a line genuinely added to the moved file is still caught
+    moved = svc / "src/main/java/y/Legacy.java"
+    moved.write_text(moved.read_text(encoding="utf-8").replace(
+        "}\n}\n", "}\n  int h() { try { return 2; } catch (Exception e) { log.warn(e); } }\n}\n", 1), encoding="utf-8")
+    assert "ROB-002" in ids(robustness.run(str(svc), base, write(tmp_path, d)))
+
+
 def test_robustness_record_required_before_review(svc, tmp_path):
     res = robustness.run(str(svc), "HEAD", write(tmp_path, doc()))
     assert "ROB-006" in ids(res)

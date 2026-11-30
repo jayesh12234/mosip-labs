@@ -23,7 +23,7 @@ import re
 from pathlib import Path
 
 from .coding_standards import _added_lines, is_test_path
-from .gitio import changed_files, git, top
+from .gitio import changed_files, git, rename_sources, top
 from .manifest import schema_errors
 from .result import BLOCK, Result
 
@@ -127,13 +127,14 @@ def run(repo: str, base: str, manifest_path: str) -> Result:
         return res.finish()
 
     task_type = doc.get("task_type") or "test-automation"
+    renames = rename_sources(root, base)
     for path, kind in sorted(changed.items()):
         if kind == "D" or is_test_path(path):
             continue
         fp = root / path
         if not fp.is_file():
             continue
-        added = _added_lines(root, base, path)
+        added = _added_lines(root, base, path, renames.get(path))
         if not added and kind == "A":
             added = list(enumerate(fp.read_text(encoding="utf-8", errors="replace").splitlines(), 1))
         added_nos = {n for n, _ in added}
