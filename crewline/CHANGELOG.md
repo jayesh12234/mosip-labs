@@ -9,6 +9,16 @@ because Claude Code updates an installed plugin only when that version changes. 
   changed for them.
 - **MAJOR**: a change that can break a task in progress (state machine, manifest schema). Finish or restart open tasks.
 
+## 0.8.7
+Fix: moved code is no longer reported as added (#140). `robustness` and `coding-standards` diffed a `git mv` target
+on its own, and it has no blob at the base, so every moved line counted as new. A refactor that moved a module got
+ROB-001/002/003 and STD-003 BLOCKs on unchanged code (MOSIP-45834: 17 findings, all in moved files), and the refactor
+entry guard (`robustness eq PASS`) could not be met without changing behaviour-preserving code.
+- A rename target is now diffed together with its source (`git diff -U0 -M <base> -- <old> <new>`); only lines really
+  edited in the moved file count. The changed-lines STD-006/007 mapping uses the same rule.
+- Tasks in progress: run `crewline gates refresh`. A robustness `gate_exception` recorded only for moved code is no
+  longer needed. A file git does not pair as a rename (similarity under 50%) is still treated as added.
+
 ## 0.8.6
 All 25 agents on `skeleton: 2`. The last 13: acceptance-reviewer, solution-architect, api-contract-designer,
 database-engineer, security-engineer, ux-designer, ui-automation, devops-engineer, release-manager, sre-analyst,
