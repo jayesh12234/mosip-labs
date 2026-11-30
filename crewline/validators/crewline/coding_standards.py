@@ -30,7 +30,7 @@ import yaml
 from . import evidence as evidence_mod
 from . import workspace
 from .change_scope import _match
-from .gitio import changed_files, git, top
+from .gitio import changed_files, git, rename_sources, top
 from .result import BLOCK, INFO, WARN, Result
 
 MAVEN_GOALS = {
@@ -109,8 +109,12 @@ def detect(repo: str | Path) -> dict:
     return {"tools": tools, "config_files": configs}
 
 
-def _added_lines(repo: Path, base: str, path: str) -> list[tuple[int, str]]:
-    out = git(repo, "diff", "-U0", base, "--", path, check=False)
+def _added_lines(repo: Path, base: str, path: str, renamed_from: str | None = None) -> list[tuple[int, str]]:
+    """Lines added at `path` vs base. A rename target is diffed against its source, so moved code is not 'added'."""
+    if renamed_from:
+        out = git(repo, "diff", "-U0", "-M", base, "--", renamed_from, path, check=False)
+    else:
+        out = git(repo, "diff", "-U0", base, "--", path, check=False)
     lines: list[tuple[int, str]] = []
     new_no = 0
     for line in out.splitlines():
@@ -163,9 +167,10 @@ def _on_changed_lines(record: str, root: Path, base: str, changed: dict[str, str
     if not found:
         return None
     touched: dict[str, set[int]] = {}
+    renames = rename_sources(root, base)
     for path, kind in changed.items():
         if kind != "D":
-            touched[path] = {n for n, _ in _added_lines(root, base, path)}
+            touched[path] = {n for n, _ in _added_lines(root, base, path, renames.get(path))}
             if not touched[path] and kind == "A" and (root / path).is_file():
                 touched[path] = set(range(1, len((root / path).read_text(encoding="utf-8", errors="replace").splitlines()) + 1))
     hits, other = [], 0
@@ -238,13 +243,14 @@ def run(repo: str, base: str, manifest_path: str, evidence_paths: list[str] | No
             res.add("STD-002", BLOCK, f"{tool['id']}: evidence {hit} is {ev.status} ({ev.summary})",
                     path=hit, evidence=ev.summary)
 
+    renames = rename_sources(root, base)
     for path, kind in sorted(changed.items()):
         if kind == "D" or is_test_path(path):
             continue
         fp = root / path
         if not fp.is_file():
             continue
-        added = _added_lines(root, base, path)
+        added = _added_lines(root, base, path, renames.get(path))
         if not added and kind == "A":
             added = list(enumerate(fp.read_text(encoding="utf-8", errors="replace").splitlines(), 1))
         for lineno, text in added:

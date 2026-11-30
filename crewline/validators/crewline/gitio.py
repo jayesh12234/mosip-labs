@@ -34,6 +34,17 @@ def changed_files(repo: str | Path, base: str) -> dict[str, str]:
     return out
 
 
+def rename_sources(repo: str | Path, base: str) -> dict[str, str]:
+    """Rename target -> rename source (working tree vs base), so a moved file is diffed against where it came from."""
+    root = top(repo)
+    out: dict[str, str] = {}
+    for line in git(root, "diff", "--name-status", "-M", base, check=False).splitlines():
+        parts = line.split("\t")
+        if len(parts) >= 3 and parts[0].startswith("R"):
+            out[parts[2]] = parts[1]
+    return out
+
+
 def show(repo: str | Path, ref: str, path: str) -> str | None:
     root = top(repo)
     r = subprocess.run(["git", "-C", str(root), "show", f"{ref}:{path}"], capture_output=True, text=True,
