@@ -42,6 +42,36 @@ function getCustomDateRange(startDate, endDate) {
   };
 }
 
+const PRESET_DAYS = {
+  daily: 1,
+  weekly: 7,
+  monthly: 30,
+  yearly: 365,
+};
+
+// Inclusive UTC calendar days ending today. Summary cards, the team table,
+// the chart, and the leaderboard must share this window.
+function getPresetDateRange(period) {
+  const days = PRESET_DAYS[period];
+  if (!days) {
+    throw new Error("Invalid period");
+  }
+
+  const end = new Date();
+  end.setUTCHours(23, 59, 59, 999);
+
+  const start = new Date(end);
+  start.setUTCDate(end.getUTCDate() - (days - 1));
+  start.setUTCHours(0, 0, 0, 0);
+
+  const prevEnd = new Date(start.getTime() - 1);
+  const prevStart = new Date(prevEnd);
+  prevStart.setUTCDate(prevEnd.getUTCDate() - (days - 1));
+  prevStart.setUTCHours(0, 0, 0, 0);
+
+  return { start, end, prevStart, prevEnd, days };
+}
+
 function resolvePeriodQuery(query, options = {}) {
   const period = query.period || "weekly";
   const startDate = query.startDate;
@@ -69,5 +99,6 @@ function resolvePeriodQuery(query, options = {}) {
 
 module.exports = {
   getCustomDateRange,
+  getPresetDateRange,
   resolvePeriodQuery,
 };

@@ -1,7 +1,7 @@
 const pool = require('../db/dbPool');
 const { EXCLUDED_GITHUB_LOGINS } = require('../config/excludedGitHubLogins');
 const { pushRoleUserDetailsJoin } = require('../utils/userRoleSql');
-const { getCustomDateRange } = require('../utils/dateRange');
+const { getCustomDateRange, getPresetDateRange } = require('../utils/dateRange');
 
 /* ---------------------------------------------
    Calculate date ranges
@@ -15,20 +15,8 @@ function getDateRange(period, startDate, endDate) {
     return getCustomDateRange(startDate, endDate);
   }
 
-  const periods = { daily: 1, weekly: 7, monthly: 30, yearly: 365 };
-  const days = periods[period];
-  if (!days) {
-    throw new Error('Invalid period');
-  }
-
-  const end = new Date();
-  end.setUTCHours(23, 59, 59, 999);
-
-  const start = new Date(end);
-  start.setUTCDate(end.getUTCDate() - (days - 1));
-  start.setUTCHours(0, 0, 0, 0);
-
-  return { start, end };
+  const range = getPresetDateRange(period);
+  return { start: range.start, end: range.end };
 }
 
 /* ---------------------------------------------
@@ -51,7 +39,7 @@ const getLeaderboard = async (orgId, period = "weekly", limit = 10, role = null,
       COUNT(*) FILTER (WHERE e.event_type = 'pr') AS prs,
       COUNT(*) FILTER (WHERE e.event_type = 'review') AS reviews,
       COUNT(*) FILTER (WHERE e.event_type = 'issue') AS issues,
-      COUNT(*) AS score
+      COUNT(*) FILTER (WHERE e.event_type IN ('pr', 'review', 'issue')) AS score
     FROM activity_events e
     JOIN github_users u ON u.id = e.user_id
     JOIN repos r ON r.github_repo_id = e.repo_id
