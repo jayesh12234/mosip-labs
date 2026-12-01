@@ -26,6 +26,8 @@ Result fields: `validator, status, summary, findings[rule_id, severity BLOCK|WAR
 | `coding-standards` | STD-001..007 | The module's own lint/format checkers (spotless, checkstyle, eslint, prettier) plus no debug leftovers in the production diff. Blocks IMPLEMENTATION_REVIEW. Does not invent a style guide |
 | `robustness` | ROB-001..006 | Empty/swallowed catch, raw `throws Exception`, sleep on the hot path; required `implementation.robustness`; every api AC needs a passing error-path test. Blocks IMPLEMENTATION_REVIEW |
 | `requirement-clarity` | REQ-001..006 | Story/bug key, numbered observable ACs, `open_ambiguities == 0`, no TBD/should-work phrasing. Blocks IMPACT_ANALYSIS / TESTCASE_DESIGN. Skipped for non-story types |
+| `integration-disposition` | INT-001..006 | Feature rows `reuse`/`extend`/`build`/`none` before leaving IMPACT_ANALYSIS. Reuse and extend need a `path:symbol` in the task repo. An empty list fails. Other task types pass |
+| `dependencies-merged` | HD-001..002 | Feature hard dependencies before IMPLEMENTATION. Each SHA must be an ancestor of the chosen base (`git merge-base --is-ancestor`). Empty list passes. A pull-request URL or a missing SHA fails |
 | `requirement-fit` | RFT-001..005 | AC observables in the diff / code_refs **and** a changed test file (RFT-005). Blocks IMPLEMENTATION_REVIEW |
 | `branch-env` | BEV-001..004 | branch-build env (Q8); released-only host refused (BEV-004). Blocks SYSTEM_TEST_EXECUTION |
 | `defect-reports` | DEF-001..003 | APPLICATION/SECURITY defects need a secret-scanned `report_path`; values never printed |

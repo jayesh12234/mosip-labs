@@ -51,7 +51,7 @@ On every task:
    (to add work to an existing PR the user names: work on that PR's head branch, allow its existing commits, push to it - orchestrator step 4b);
    PR against the upstream branch (`crewline branch`). Linked repos each get their own branch, gates and PR, dependency first.
 7. Evidence: run builds and tests through `python -m crewline run --repo <dir> --out <record> -- <command>`; gates use
-   `crewline evidence`, `change-scope`, `test-integrity`, `migration`, `trace`, `coding-standards`, `robustness`, `requirement-clarity`, `requirement-fit`, `branch-env`, `defect-reports`, `adapter-check`, `evals`, `regression` (TestRig reports or surefire XML),
+   `crewline evidence`, `change-scope`, `test-integrity`, `migration`, `trace`, `coding-standards`, `robustness`, `requirement-clarity`, `integration-disposition`, `dependencies-merged`, `requirement-fit`, `branch-env`, `defect-reports`, `adapter-check`, `evals`, `regression` (TestRig reports or surefire XML),
    plus (MOSIP pack) the SDET validators (`testcase`, `expected-diff`, `scope`, `coverage`) and `secrets` / `dco`.
    Generic pack: skip TestRig CLIs (they return NOT_RUN); use the module's own suite.
 8. Ask before every action `{{CORE}}/core/permissions.yaml` marks as needing approval; record it (approver, reason, scope,

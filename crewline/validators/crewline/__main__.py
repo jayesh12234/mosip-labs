@@ -16,6 +16,8 @@ Development (any repository)
   python -m crewline coding-standards --repo <dir> --base <ref> --manifest <m> [--evidence <record.json>]... [--changed-lines]
   python -m crewline robustness      --repo <dir> --base <ref> --manifest <m>
   python -m crewline requirement-clarity --manifest <task-manifest.json>
+  python -m crewline integration-disposition --manifest <task-manifest.json>
+  python -m crewline dependencies-merged --manifest <task-manifest.json>
   python -m crewline requirement-fit --repo <dir> --base <ref> --manifest <m>
   python -m crewline branch-env        --manifest <m>
   python -m crewline defect-reports    --manifest <m>
@@ -60,7 +62,7 @@ from pathlib import Path
 import sys
 
 from . import workspace
-from . import (adapter_check, branch, branch_env, change_scope, clip, coding_standards, cold_start, coverage, dco, defect_reports, diff_coverage, discover, evals_run, evidence, expected_diff, guard, manifest, migration, pack, regression, requirement_clarity, requirement_fit, robustness, scope,
+from . import (adapter_check, branch, branch_env, change_scope, clip, coding_standards, cold_start, coverage, dco, defect_reports, diff_coverage, discover, evals_run, evidence, expected_diff, guard, integration, manifest, migration, pack, regression, requirement_clarity, requirement_fit, robustness, scope,
                secrets_scan, task, test_integrity, testcase, tools, traceability, usage)
 from .apitestrig import Module, load_profile
 from .result import EXIT, Result
@@ -210,6 +212,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--evidence", action="append", default=[], help="crewline run record for a checker (repeatable)")
     p = sub.add_parser("robustness"); repo_base(p); p.add_argument("--manifest", required=True)
     p = sub.add_parser("requirement-clarity"); p.add_argument("--manifest", required=True)
+    p = sub.add_parser("integration-disposition"); p.add_argument("--manifest", required=True)
+    p = sub.add_parser("dependencies-merged"); p.add_argument("--manifest", required=True)
     p = sub.add_parser("requirement-fit"); repo_base(p); p.add_argument("--manifest", required=True)
     p = sub.add_parser("branch-env"); p.add_argument("--manifest", required=True)
     p = sub.add_parser("defect-reports"); p.add_argument("--manifest", required=True)
@@ -414,6 +418,10 @@ def main(argv: list[str] | None = None) -> int:
             res = robustness.run(a.repo, a.base, a.manifest)
         elif a.cmd == "requirement-clarity":
             res = requirement_clarity.run(a.manifest)
+        elif a.cmd == "integration-disposition":
+            res = integration.disposition(a.manifest)
+        elif a.cmd == "dependencies-merged":
+            res = integration.dependencies(a.manifest)
         elif a.cmd == "requirement-fit":
             res = requirement_fit.run(a.repo, a.base, a.manifest)
         elif a.cmd == "branch-env":

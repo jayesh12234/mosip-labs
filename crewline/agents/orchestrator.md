@@ -85,7 +85,10 @@ At the start of every session, before any move. Stop with WAITING_FOR_USER on th
     `python -m crewline requirement-clarity --manifest <m>` and record gates `requirement_clarity` and
     `acceptance_readiness`. Vague or missing ACs, a missing story/bug key, or `open_ambiguities != 0` ->
     WAITING_FOR_USER with one focused question. Do not invent the business rule. Bug-fix and test-automation
-    walk ACCEPTANCE_REVIEW; they cannot skip it. Leaving DESIGN needs `packets/DESIGN.md` (options,
+    walk ACCEPTANCE_REVIEW; they cannot skip it. On a feature, before leaving IMPACT_ANALYSIS run
+    `python -m crewline integration-disposition --manifest <m>` and record `integration_disposition` (the rows come
+    from the impact analyst). Before leaving REPO_READY run `python -m crewline dependencies-merged --manifest <m>`
+    and record `dependencies_merged`; a person supplies each dependency SHA. Leaving DESIGN needs `packets/DESIGN.md` (options,
     recommendation — not a stamp). Bug-fix IMPLEMENTATION_PLAN needs `evidence/reproduction.json` from
     `crewline run` of the new test on the **base** with exit_code != 0 (REP-001/002).
 3b. **Workspace (one clone per repo):** reuse the clone the user already has (`git -C <clone> rev-parse --show-toplevel`);

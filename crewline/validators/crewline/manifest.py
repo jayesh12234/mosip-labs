@@ -25,6 +25,10 @@
            a posted closure comment without tracker_comment; DONE while a subtask closure is neither posted nor declined
   MAN-019  reaching FINAL_REPORT with a waived finding (known limitation, gate exception) that has no follow-up link or
            accepted reason; a test suite no CI workflow runs (ci-coverage CIC-001) is refused on the same move
+  MAN-020  at COMMIT_PR a bound deterministic gate is PASS but inputs_hash does not match the fields it reads now,
+           or checked_at_commit is not the branch head; a tree-reading gate (build, unit_tests, diff_coverage,
+           deterministic_validation, coding_standards, robustness, requirement_fit, test_integrity,
+           migration_pairing, dependency_security, secrets, change_scope) is PASS but was not checked at that head
   TRN-001  transition is not an edge of the (template-projected) state machine
   TRN-002  entry, edge or exit guard not satisfied
   TRN-003  forced escalation: a repair cap reached, or application/security/specification issue
@@ -632,6 +636,8 @@ def transition(manifest_path: str, to_state: str) -> Result:
             res.add("MAN-007" if guard in extra else "TRN-002", BLOCK, f"guard not met for {to_state}: {why}")
     if to_state == "COMMIT_PR":
         _required_gates(ctx, res)
+        from . import freshness
+        freshness.enforce(doc, res)
         _defects(doc, res)
     from . import packets
     packets.enforce(manifest_path, to_state, doc, res)
