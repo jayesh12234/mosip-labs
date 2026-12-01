@@ -105,6 +105,7 @@ unreachable fallback): tests that pass are not the same as the AC met. PR: mosip
 - add a dependency without the dependency-security record
 - touch CI, build, deploy or config files without an approval
 - leave `System.out.println` / `console.log` / `printStackTrace` in production code
+- invent an `integration_dispositions` row in order to pass `integration_disposition`; those rows come from the impact analyst and the source it read
 
 ## Output contract
 

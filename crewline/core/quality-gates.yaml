@@ -50,6 +50,19 @@ gates:
       Closes the hole where open_ambiguities is set to 0 without testable ACs, and where bug-fix skipped a human
       acceptance review. The model must not invent the missing business rule.
 
+  integration_disposition:
+    state: IMPACT_ANALYSIS
+    enforced_by: deterministic
+    commands: ["integration-disposition --manifest <task-manifest.json>"]
+    requires: [feature integration_dispositions rows: reuse/extend name a path:symbol whose file exists and contains the symbol text, build has an empty target and a reason, none has a reason, an empty list fails]
+    on_fail: IMPACT_ANALYSIS
+    note: >-
+      Feature only. The feature template requires this gate to enter DESIGN, so TRN-004 checks it when IMPACT_ANALYSIS
+      ends. The impact analyst writes the rows from the source it read. The software developer does not invent a row
+      to pass the gate. Bug-fix, refactor, documentation, incident and module-onboarding are not subject to it.
+      gates refresh stores inputs_hash of integration_dispositions. COMMIT_PR refuses the PASS when that hash no
+      longer matches (MAN-020).
+
   design_readiness:
     state: DESIGN
     enforced_by: review+human
@@ -85,6 +98,19 @@ gates:
     state: REPO_READY
     enforced_by: deterministic
     requires: [approval base_branch, upstream fetched, task branch/worktree created FROM that upstream ref, base_commit recorded, no foreign uncommitted changes touched]
+
+  dependencies_merged:
+    state: REPO_READY
+    enforced_by: deterministic
+    commands: ["dependencies-merged --manifest <task-manifest.json>"]
+    requires: [each hard_dependencies entry is a repo plus a commit SHA that git merge-base --is-ancestor shows is on the chosen base branch in that repo; an empty list passes; a pull-request URL or a missing SHA fails]
+    on_fail: REPO_READY
+    note: >-
+      Feature only. The feature template requires this gate to enter IMPLEMENTATION, so it is checked on leaving
+      REPO_READY. A person supplies the SHA. A hand-written merged flag is not accepted. This is not the linked-change
+      rule (MAN-006..009): that one is a pull request this task will open.
+      gates refresh stores inputs_hash of hard_dependencies and the chosen base branches. COMMIT_PR refuses the PASS
+      when that hash no longer matches, or checked_at_commit is not the branch head (MAN-020).
 
   # --- build and deterministic checks ----------------------------------------------------------------
   build:
@@ -255,6 +281,10 @@ gates:
     state: QUALITY_GATE
     enforced_by: deterministic
     commands: [secrets <changed files>]
+    note: >-
+      COMMIT_PR counts a PASS on this gate, and on the other checkout gates (build, unit_tests, diff_coverage,
+      deterministic_validation, coding_standards, robustness, requirement_fit, test_integrity, migration_pairing,
+      dependency_security, change_scope), only when checked_at_commit is the branch head (MAN-020).
 
   token_budget:
     state: QUALITY_GATE

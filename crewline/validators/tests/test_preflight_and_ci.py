@@ -104,7 +104,8 @@ def test_requirement_fit_sees_python_tests(py_repo, tmp_path):
 def test_next_lists_every_precondition_without_a_rejected_attempt(tmp_path):
     m = task(tmp_path, current_state="IMPLEMENTATION_REVIEW",
              reviews={"implementation_review": "WAIVED", "fresh_context_review": "NOT_STARTED"},
-             gates=[{"gate": "plan_readiness", "status": "PASS"}, {"gate": "repo_ready", "status": "PASS"}],
+             gates=[{"gate": "plan_readiness", "status": "PASS"}, {"gate": "repo_ready", "status": "PASS"},
+                    {"gate": "dependencies_merged", "status": "PASS"}],
              scope={"module": "m", "repositories": [], "approved_paths": ["src/**"]},
              test_plan={"environment": "local", "environment_kind": "local-stack"})
     res = manifest.next_report(str(m))

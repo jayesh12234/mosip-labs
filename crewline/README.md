@@ -552,7 +552,7 @@ with rationale, evidence and the commit it was checked at. `enforced_by: determi
 | Stage | Gates |
 |---|---|
 | Onboarding | `onboarding_discovery`, `onboarding_baseline` |
-| Requirements / design | `input_readiness`, `acceptance_readiness`, `requirement_clarity`, `design_readiness`, `testcase_readiness`, `reproduction`, `plan_readiness`, `repo_ready` |
+| Requirements / design | `input_readiness`, `acceptance_readiness`, `requirement_clarity`, `integration_disposition`, `design_readiness`, `testcase_readiness`, `reproduction`, `plan_readiness`, `repo_ready`, `dependencies_merged` |
 | Build / static | `build`, `deterministic_validation`, `coding_standards`, `robustness`, `requirement_fit`, `test_integrity`, `migration_pairing`, `dependency_security` |
 | Developer testing | `unit_tests`, `diff_coverage`, `component_tests` |
 | Reviews | `implementation_review`, `fresh_context_review` |
@@ -823,6 +823,8 @@ Run from `validators/`: `python -m crewline [--json] <command> ...`. Exit codes:
 | `coding-standards` | STD-001..005 | repo's own spotless/checkstyle/eslint/prettier must have a fresh `crewline run` record; production diff must not add debug leftovers; blocks review |
 | `robustness` | ROB-001..006 | empty/swallowed catch, raw throws Exception, sleep on the hot path; `implementation.robustness` (handler reuse + hot-path notes); api AC error-path test PASS |
 | `requirement-clarity` | REQ-001..004 | story/bug key, observable ACs, no TBD/should-work; blocks design/tests |
+| `integration-disposition` | INT-001..006 | feature reuse/extend/build/none rows; blocks leaving IMPACT_ANALYSIS |
+| `dependencies-merged` | HD-001..002 | feature dependency SHAs are ancestors of the chosen base; blocks entering IMPLEMENTATION |
 | `requirement-fit` | RFT-001..005 | AC observables in the diff **and** a changed test; blocks review |
 | `branch-env` | BEV-001..005 | branch-build env named; released host refused (Q8) unless an attributed `branch_environment` exception; `local-test-rig` only for a test-rig-only change |
 | `defect-reports` | DEF-001..003 | secret-scanned defect attachments |

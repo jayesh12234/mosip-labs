@@ -10,10 +10,12 @@ entry_guards:
   DESIGN:
     - {gate: requirement_clarity, eq: PASS}
     - {gate: acceptance_readiness, eq: PASS}
+    - {gate: integration_disposition, eq: PASS}   # reuse/extend/build/none rows, checked on leaving IMPACT_ANALYSIS
   TESTCASE_DESIGN:
     - {gate: design_readiness, eq: PASS}         # P3: tests from the approved design, never from a missing design
   IMPLEMENTATION:
     - {path: test_plan.environment, ne: ""}   # where SDET runs system tests on the branch build
+    - {gate: dependencies_merged, eq: PASS}   # each hard dependency SHA is already on the chosen base
   IMPLEMENTATION_PLAN:
     - {gate: testcase_readiness, eq: PASS}       # tests designed from ACs before code exists
     - {approval: design}                         # material design and contract choices belong to a human
@@ -21,5 +23,5 @@ entry_guards:
     - {gate: coding_standards, eq: PASS}         # repo linters + no debug leftovers; not the reviewer's job
     - {gate: robustness, eq: PASS}               # exceptions, error paths, no sleep/N+1 notes; not the reviewer's job
     - {gate: requirement_fit, eq: PASS}          # diff contains the AC observables; not the reviewer's job
-required_gates: [requirement_clarity, acceptance_readiness, design_readiness, testcase_readiness, build, unit_tests, diff_coverage, component_tests, deterministic_validation, coding_standards, robustness, requirement_fit, test_integrity, traceability, system_tests, branch_environment, defect_reports, full_regression, secrets, dependency_security, change_scope, token_budget]
+required_gates: [requirement_clarity, acceptance_readiness, integration_disposition, design_readiness, testcase_readiness, dependencies_merged, build, unit_tests, diff_coverage, component_tests, deterministic_validation, coding_standards, robustness, requirement_fit, test_integrity, traceability, system_tests, branch_environment, defect_reports, full_regression, secrets, dependency_security, change_scope, token_budget]
 no_silent_na: [system_tests, full_regression]      # SDET always runs them; skipping needs an attributed exception (MAN-015)

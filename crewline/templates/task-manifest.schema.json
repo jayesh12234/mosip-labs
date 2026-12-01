@@ -439,6 +439,17 @@
           "checked_at_commit": {
             "type": "string"
           },
+          "inputs_hash": {
+            "type": "string",
+            "description": "sha256 of the manifest fields this deterministic gate read; COMMIT_PR refuses a PASS whose hash no longer matches (MAN-020). Optional on older stamps."
+          },
+          "checked_at_commits": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "repository name to the commit a checkout gate was checked at, when the task has more than one repository (MAN-020)."
+          },
           "checked_at": {
             "type": "string",
             "description": "when the gate was last run (crewline gates refresh)"
@@ -1065,6 +1076,51 @@
         "context_dir": {
           "type": "string",
           "description": "the module's .crewline/ folder when the task worktree's base does not carry it (crewline task worktree, ADR-0009)"
+        }
+      }
+    },
+    "integration_dispositions": {
+      "type": "array",
+      "description": "Feature only, written at IMPACT_ANALYSIS from source the impact analyst read. Empty fails integration_disposition. Optional: an old manifest without this field still validates.",
+      "items": {
+        "type": "object",
+        "required": ["kind"],
+        "properties": {
+          "kind": {
+            "enum": ["reuse", "extend", "build", "none"]
+          },
+          "target": {
+            "type": "string",
+            "description": "path:symbol for reuse and extend; empty for build. The path is relative to the task repo."
+          },
+          "reason": {
+            "type": "string",
+            "description": "required when kind is build or none"
+          },
+          "behaviour": {
+            "type": "string",
+            "description": "which behaviour this row accounts for"
+          }
+        }
+      }
+    },
+    "hard_dependencies": {
+      "type": "array",
+      "description": "Feature only, checked at REPO_READY before IMPLEMENTATION. Each entry is a repo and a commit SHA a person recorded. An empty list means there are none. A pull-request URL is not a SHA. Optional: an old manifest without this field still validates.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "repo": {
+            "type": "string",
+            "description": "checkout path, or scope.repositories[].name, where the SHA is checked"
+          },
+          "sha": {
+            "type": "string",
+            "description": "commit SHA. git merge-base --is-ancestor must show it is on the chosen base branch in that repo"
+          },
+          "reason": {
+            "type": "string"
+          }
         }
       }
     },

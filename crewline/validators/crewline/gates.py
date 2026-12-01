@@ -21,13 +21,16 @@ from pathlib import Path
 
 import yaml
 
-from . import (branch, branch_env, change_scope, ci_coverage, coding_standards, dco, defect_reports, evidence, manifest, migration,
+from . import (branch, branch_env, change_scope, ci_coverage, coding_standards, dco, defect_reports, evidence, integration, manifest, migration,
                onboarding, requirement_clarity, requirement_fit, robustness, secrets_scan, test_integrity, traceability)
+from .freshness import BOUND, branch_head, checkout_heads, digest, tree_name
 from .gitio import changed_files, head
 from .result import BLOCK, INFO, Result
 
 REPO_LESS = {
     "requirement_clarity": requirement_clarity.run,
+    "integration_disposition": integration.disposition,
+    "dependencies_merged": integration.dependencies,
     "branch_environment": branch_env.run,
     "defect_reports": defect_reports.run,
     "traceability": traceability.run,
@@ -258,5 +261,14 @@ def _record(manifest_path: str, fresh: dict) -> None:
         if entry is None:
             entry = {"gate": gate}
             gates.append(entry)
+        if gate in BOUND or tree_name(gate):
+            if not commit:
+                commit = branch_head(doc)
+        if tree_name(gate) and ":" not in gate:
+            heads = [(name, sha) for name, sha in checkout_heads(doc) if sha]
+            if len(heads) > 1:
+                entry["checked_at_commits"] = {name: sha for name, sha in heads}
+        if gate in BOUND:
+            entry["inputs_hash"] = digest(doc, gate)
         entry.update(status=status, rationale=why, evidence_refs=refs, checked_at_commit=commit, checked_at=at)
     p.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

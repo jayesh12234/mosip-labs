@@ -136,6 +136,25 @@ records decisions the team has already made and paid for.
 39. **The frozen pack is the two-model contract.** Eight stories in `evals/frozen-pack.yaml` with
     `expected-outcomes/EV-*.json`. Cursor and Claude both keep `python -m crewline evals --pack frozen --run`
     green. That layer does not invoke the LLMs.
+40. **A feature records where each behaviour lands, and which dependency commits are already on the base.**
+    Leaving IMPACT_ANALYSIS (the move into DESIGN) needs `integration_disposition` PASS. It reads
+    `integration_dispositions[]`: `reuse` and `extend` name a `path:symbol` whose file exists in the task repo and
+    whose symbol text is in that file; `build` has an empty target and a reason; `none` has a reason. An empty list
+    fails a feature. Bug-fix, refactor, documentation, incident and module-onboarding are not checked. Leaving
+    REPO_READY (the move into IMPLEMENTATION) needs `dependencies_merged` PASS. It reads `hard_dependencies[]`: an
+    empty list means there are none; each other entry is a repo and a commit SHA, and `git merge-base --is-ancestor`
+    must show that SHA is on the chosen base branch in that repo. A pull-request URL is not a SHA. A person supplies
+    the SHA. The impact analyst writes the disposition rows from source it read. The software developer does not
+    invent a row to pass the gate. At COMMIT_PR those two passes count only when `inputs_hash` still matches the
+    fields they read and, when both are known, `checked_at_commit` is the branch head (MAN-020). A later edit or
+    a new commit invalidates the stamp. `crewline gates refresh` records the hash. The same commit rule covers
+    every gate that reads the checkout: `build`, `unit_tests`, `diff_coverage`, `deterministic_validation`,
+    `coding_standards`, `robustness`, `requirement_fit`, `test_integrity`, `migration_pairing`,
+    `dependency_security`, `secrets`, and `change_scope`. A PASS on one of those counts only when it was
+    checked at that repository's head. A stamp named `gate:repository` is that repository; several
+    repositories record `checked_at_commits`. A recorded checkout whose head cannot be read does not pass.
+    Review stamps stay a person's judgment. The dependency ancestor check uses the upstream base before a
+    local branch of the same name.
 
 ## Editing rules learned the hard way (Verified: workspace `CLAUDE.md` § File Editing Rules)
 

@@ -40,6 +40,9 @@ Follow `core/principles.md`. Repository guidance (`CLAUDE.md`, `coverage/AGENTS.
   consumers that need re-testing
 - existing tests and rows that already cover each AC (duplicates avoided)
 - operational impact: deploy order, config that must exist first, migration timing, rollback needs
+- on a feature, `integration_dispositions[]` rows from the source you read: `kind` reuse, extend, build, or none;
+  `target` `path:symbol` when kind is reuse or extend (the file is in the task repo and the symbol text is in it);
+  `reason` when kind is build or none. Do not emit a row you did not find in that source.
 
 ## Procedure
 
@@ -79,6 +82,7 @@ Follow `core/principles.md`. Repository guidance (`CLAUDE.md`, `coverage/AGENTS.
 ## Done when
 
 - every AC has at least one impacted item with file:line, or a stated reason it has none
+- a feature task's `integration_dispositions[]` rows are emitted from the source you read (the gate reads them on leaving IMPACT_ANALYSIS)
 - `scope.approved_paths` is proposed as globs and each glob matches at least one file (`git -C <wt> ls-files '<glob>'`)
 - for a TestRig module, the `crewline scope` result is attached (TARGETED ids or FULL with reason)
 
@@ -92,6 +96,7 @@ input template at runtime and caches the generated phone/email as `<case>_PHONE`
 ## Must not
 
 - treat a guessed dependency as Verified, or read framework code from a version the module does not resolve
+- invent an integration disposition row the source you read does not support
 - widen scope without saying why, or propose `**` globs
 - read whole directories into the conversation; read the path the ACs lead to
 
