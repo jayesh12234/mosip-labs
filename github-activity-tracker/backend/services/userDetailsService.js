@@ -2,7 +2,7 @@ const dayjs = require('dayjs');
 const pool = require('../db/dbPool');
 const { isExcludedGitHubLogin } = require('../config/excludedGitHubLogins');
 const { userDetailsJoinSql } = require('../utils/userRoleSql');
-const { getCustomDateRange } = require('../utils/dateRange');
+const { getCustomDateRange, getPresetDateRange } = require('../utils/dateRange');
 
 /* ------------------------------------------------
    Helper: Calculate % change
@@ -57,22 +57,12 @@ async function getUserDetails(orgId, login, period, role = null, startDate, endD
     prevEnd = dayjs(range.prevEnd);
     days = range.days;
   } else {
-    const periods = {
-      daily: 1,
-      weekly: 7,
-      monthly: 30,
-      yearly: 365,
-    };
-
-    days = periods[period];
-    if (!days) {
-      throw new Error('Invalid period');
-    }
-
-    end = dayjs().endOf('day');
-    start = end.subtract(days - 1, 'day').startOf('day');
-    prevEnd = start.subtract(1, 'millisecond');
-    prevStart = prevEnd.subtract(days - 1, 'day').startOf('day');
+    const range = getPresetDateRange(period);
+    days = range.days;
+    end = dayjs(range.end);
+    start = dayjs(range.start);
+    prevEnd = dayjs(range.prevEnd);
+    prevStart = dayjs(range.prevStart);
   }
 
   const orgOwner = String(orgId).toLowerCase();
@@ -91,7 +81,7 @@ async function getUserDetails(orgId, login, period, role = null, startDate, endD
     JOIN repos r ON r.github_repo_id = e.repo_id
   `;
 
-  const dailyParams = [userId, start.toDate(), end.toDate(), orgOwner];
+  const dailyParams = [userId, start.toDate().toISOString(), end.toDate().toISOString(), orgOwner];
 
   dailyQuery += userDetailsJoinSql(role ? '$5' : null);
 
@@ -143,7 +133,7 @@ async function getUserDetails(orgId, login, period, role = null, startDate, endD
   const totalIssues = dailyActivity.reduce((a, b) => a + b.issues, 0);
 
   /* 6. Fetch previous period totals */
-  const prevParams = [userId, prevStart.toDate(), prevEnd.toDate(), orgOwner];
+  const prevParams = [userId, prevStart.toDate().toISOString(), prevEnd.toDate().toISOString(), orgOwner];
   if (role) {
     prevParams.push(role);
   }

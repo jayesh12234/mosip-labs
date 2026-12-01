@@ -1,6 +1,6 @@
 const db = require("../db/dbPool");
 const { EXCLUDED_GITHUB_LOGINS } = require("../config/excludedGitHubLogins");
-const { getCustomDateRange } = require("../utils/dateRange");
+const { getCustomDateRange, getPresetDateRange } = require("../utils/dateRange");
 const { userHasOrgRepoActivitySql } = require("../utils/userRoleSql");
 
 const DEFAULT_LIMIT = 20;
@@ -10,31 +10,7 @@ function getDateRanges(period, startDate, endDate) {
     return getCustomDateRange(startDate, endDate);
   }
 
-  const periods = {
-    daily: 1,
-    weekly: 7,
-    monthly: 30,
-    yearly: 365,
-  };
-
-  const days = periods[period];
-  if (!days) {
-    throw new Error("Invalid period");
-  }
-
-  const end = new Date();
-  end.setUTCHours(23, 59, 59, 999);
-
-  const start = new Date(end);
-  start.setUTCDate(end.getUTCDate() - (days - 1));
-  start.setUTCHours(0, 0, 0, 0);
-
-  const prevEnd = new Date(start.getTime() - 1);
-  const prevStart = new Date(prevEnd);
-  prevStart.setUTCDate(prevEnd.getUTCDate() - (days - 1));
-  prevStart.setUTCHours(0, 0, 0, 0);
-
-  return { start, end, prevStart, prevEnd };
+  return getPresetDateRange(period);
 }
 
 function diff(current, previous) {

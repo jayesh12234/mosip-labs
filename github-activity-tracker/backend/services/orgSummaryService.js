@@ -1,75 +1,18 @@
 const db = require("../db/dbPool");
 const { EXCLUDED_GITHUB_LOGINS } = require("../config/excludedGitHubLogins");
 const { pushRoleUserDetailsJoin } = require("../utils/userRoleSql");
-const { getCustomDateRange } = require("../utils/dateRange");
+const { getCustomDateRange, getPresetDateRange } = require("../utils/dateRange");
 
 function getDateRanges(period, startDate, endDate) {
-  if (period === "custom") {
-    const range = getCustomDateRange(startDate, endDate);
-    return {
-      currentStart: range.start,
-      currentEnd: range.end,
-      previousStart: range.prevStart,
-      previousEnd: range.prevEnd,
-    };
-  }
-
-  const now = new Date();
-
-  let currentStart, previousStart, currentEnd, previousEnd;
-
-  switch (period) {
-    case "daily":
-      currentStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      previousStart = new Date(currentStart);
-      previousStart.setDate(previousStart.getDate() - 1);
-
-      currentEnd = new Date(now);
-      previousEnd = new Date(currentStart);
-      break;
-
-    case "weekly":
-      currentStart = new Date();
-      currentStart.setDate(currentStart.getDate() - 7);
-
-      previousStart = new Date();
-      previousStart.setDate(previousStart.getDate() - 14);
-
-      currentEnd = new Date(now);
-      previousEnd = new Date(currentStart);
-      break;
-
-    case "monthly":
-      currentStart = new Date();
-      currentStart.setDate(currentStart.getDate() - 30);
-
-      previousStart = new Date();
-      previousStart.setDate(previousStart.getDate() - 60);
-
-      currentEnd = new Date(now);
-      previousEnd = new Date(currentStart);
-      break;
-
-    case "yearly":
-      currentStart = new Date();
-      currentStart.setDate(currentStart.getDate() - 365);
-
-      previousStart = new Date();
-      previousStart.setDate(previousStart.getDate() - 730);
-
-      currentEnd = new Date(now);
-      previousEnd = new Date(currentStart);
-      break;
-
-    default:
-      throw new Error("Invalid period value");
-  }
+  const range = period === "custom"
+    ? getCustomDateRange(startDate, endDate)
+    : getPresetDateRange(period);
 
   return {
-    currentStart,
-    currentEnd,
-    previousStart,
-    previousEnd,
+    currentStart: range.start,
+    currentEnd: range.end,
+    previousStart: range.prevStart,
+    previousEnd: range.prevEnd,
   };
 }
 
@@ -92,7 +35,7 @@ async function fetchCounts(orgId, start, end, role) {
     whereClauses.push(`LOWER(u.login) <> ALL($${params.length})`);
   }
 
-  params.push(start, end);
+  params.push(start.toISOString(), end.toISOString());
   whereClauses.push(`e.created_at BETWEEN $${params.length - 1} AND $${params.length}`);
 
   const userDetailsJoin = pushRoleUserDetailsJoin(params, role);

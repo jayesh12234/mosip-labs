@@ -4,7 +4,7 @@ const dayjs = require("dayjs");
 
 const { EXCLUDED_GITHUB_LOGINS } = require("../config/excludedGitHubLogins");
 const { pushRoleUserDetailsJoin } = require("../utils/userRoleSql");
-const { getCustomDateRange } = require("../utils/dateRange");
+const { getCustomDateRange, getPresetDateRange } = require("../utils/dateRange");
 
 
 
@@ -26,13 +26,10 @@ async function getOrgActivity(orgId, period, role, startDate, endDate) {
     start = dayjs(range.start);
     end = dayjs(range.end);
   } else {
-    const periods = { daily: 1, weekly: 7, monthly: 30, yearly: 365 };
-    days = periods[period];
-    if (!days) {
-      throw new Error("Invalid period");
-    }
-    end = dayjs().endOf("day");
-    start = end.subtract(days - 1, "day").startOf("day");
+    const range = getPresetDateRange(period);
+    days = range.days;
+    end = dayjs(range.end);
+    start = dayjs(range.start);
   }
 
 
@@ -53,7 +50,7 @@ async function getOrgActivity(orgId, period, role, startDate, endDate) {
 
 
 
-  params.push(start.toDate(), end.toDate());
+  params.push(start.toDate().toISOString(), end.toDate().toISOString());
 
   whereClauses.push(`e.created_at BETWEEN $${params.length - 1} AND $${params.length}`);
 
