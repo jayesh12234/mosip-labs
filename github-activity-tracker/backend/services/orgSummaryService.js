@@ -1,6 +1,6 @@
 const db = require("../db/dbPool");
 const { EXCLUDED_GITHUB_LOGINS } = require("../config/excludedGitHubLogins");
-const { pushRoleUserDetailsJoin } = require("../utils/userRoleSql");
+const { pushRoleUserDetailsExists } = require("../utils/userRoleSql");
 const { getCustomDateRange, getPresetDateRange } = require("../utils/dateRange");
 
 function getDateRanges(period, startDate, endDate) {
@@ -38,10 +38,9 @@ async function fetchCounts(orgId, start, end, role) {
   params.push(start.toISOString(), end.toISOString());
   whereClauses.push(`e.created_at BETWEEN $${params.length - 1} AND $${params.length}`);
 
-  const userDetailsJoin = pushRoleUserDetailsJoin(params, role);
+  whereClauses.push(pushRoleUserDetailsExists(params, role));
 
   query += `
-    ${userDetailsJoin}
     WHERE ${whereClauses.join(" AND ")}
     GROUP BY event_type;
   `;

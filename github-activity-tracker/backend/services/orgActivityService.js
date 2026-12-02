@@ -3,7 +3,7 @@ const pool = require("../db/dbPool");
 const dayjs = require("dayjs");
 
 const { EXCLUDED_GITHUB_LOGINS } = require("../config/excludedGitHubLogins");
-const { pushRoleUserDetailsJoin } = require("../utils/userRoleSql");
+const { pushRoleUserDetailsExists } = require("../utils/userRoleSql");
 const { getCustomDateRange, getPresetDateRange } = require("../utils/dateRange");
 
 
@@ -56,7 +56,7 @@ async function getOrgActivity(orgId, period, role, startDate, endDate) {
 
 
 
-  const userDetailsJoin = pushRoleUserDetailsJoin(params, role);
+  whereClauses.push(pushRoleUserDetailsExists(params, role));
 
 
 
@@ -79,8 +79,6 @@ async function getOrgActivity(orgId, period, role, startDate, endDate) {
     FROM activity_events e
 
     JOIN github_users u ON u.id = e.user_id
-
-    ${userDetailsJoin}
 
     JOIN repos r ON r.github_repo_id = e.repo_id
 

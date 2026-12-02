@@ -1,6 +1,6 @@
 const pool = require('../db/dbPool');
 const { EXCLUDED_GITHUB_LOGINS } = require('../config/excludedGitHubLogins');
-const { pushRoleUserDetailsJoin } = require('../utils/userRoleSql');
+const { pushRoleUserDetailsExists } = require('../utils/userRoleSql');
 const { getCustomDateRange, getPresetDateRange } = require('../utils/dateRange');
 
 /* ---------------------------------------------
@@ -28,7 +28,6 @@ const getLeaderboard = async (orgId, period = "weekly", limit = 10, role = null,
   const { start, end } = getDateRange(period, startDate, endDate);
 
   const params = [];
-  const userDetailsJoin = role ? pushRoleUserDetailsJoin(params, role) : '';
 
   let query = `
     SELECT
@@ -43,7 +42,6 @@ const getLeaderboard = async (orgId, period = "weekly", limit = 10, role = null,
     FROM activity_events e
     JOIN github_users u ON u.id = e.user_id
     JOIN repos r ON r.github_repo_id = e.repo_id
-    ${userDetailsJoin}
   `;
 
   const whereClauses = [];
@@ -58,6 +56,10 @@ const getLeaderboard = async (orgId, period = "weekly", limit = 10, role = null,
   if (Array.isArray(EXCLUDED_GITHUB_LOGINS) && EXCLUDED_GITHUB_LOGINS.length > 0) {
     params.push(EXCLUDED_GITHUB_LOGINS.map((l) => String(l).toLowerCase()));
     whereClauses.push(`LOWER(u.login) <> ALL($${params.length})`);
+  }
+
+  if (role) {
+    whereClauses.push(pushRoleUserDetailsExists(params, role));
   }
 
   if (start && end) {

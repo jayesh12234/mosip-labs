@@ -1,7 +1,7 @@
 const dayjs = require('dayjs');
 const pool = require('../db/dbPool');
 const { isExcludedGitHubLogin } = require('../config/excludedGitHubLogins');
-const { userDetailsJoinSql } = require('../utils/userRoleSql');
+const { userDetailsExistsSql } = require('../utils/userRoleSql');
 const { getCustomDateRange, getPresetDateRange } = require('../utils/dateRange');
 
 /* ------------------------------------------------
@@ -83,8 +83,6 @@ async function getUserDetails(orgId, login, period, role = null, startDate, endD
 
   const dailyParams = [userId, start.toDate().toISOString(), end.toDate().toISOString(), orgOwner];
 
-  dailyQuery += userDetailsJoinSql(role ? '$5' : null);
-
   if (role) {
     dailyParams.push(role);
   }
@@ -93,6 +91,7 @@ async function getUserDetails(orgId, login, period, role = null, startDate, endD
     WHERE e.user_id = $1
       AND LOWER(r.owner) = $4
       AND e.created_at BETWEEN $2 AND $3
+      AND ${userDetailsExistsSql(role ? '$5' : null)}
   `;
 
   dailyQuery += `

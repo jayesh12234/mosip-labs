@@ -61,6 +61,16 @@ function pushRoleUserDetailsJoin(params, role) {
   return userDetailsJoinSql(`$${params.length}`);
 }
 
+// EXISTS so an event that falls in more than one assignment window is counted once.
+function pushRoleUserDetailsExists(params, role) {
+  if (!role) {
+    return userDetailsExistsSql(null);
+  }
+
+  params.push(role);
+  return userDetailsExistsSql(`$${params.length}`);
+}
+
 /**
  * True when the user has any activity_events in repos owned by the org slug.
  * Used for team-list visibility (lifetime), independent of assignment org.
@@ -82,5 +92,6 @@ module.exports = {
   userDetailsJoinSql,
   userDetailsExistsSql,
   pushRoleUserDetailsJoin,
+  pushRoleUserDetailsExists,
   userHasOrgRepoActivitySql,
 };
