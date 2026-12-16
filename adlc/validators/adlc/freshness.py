@@ -1,7 +1,8 @@
 """A deterministic PASS belongs to the inputs it checked and the commit it was checked at.
 
   MAN-020  a bound gate is PASS but its inputs_hash does not match the manifest now, or checked_at_commit
-           is not the branch head; a tree gate is PASS but was not checked at the current branch head   BLOCK
+           is not the branch head; a tree gate is PASS but was not checked at the current branch head;
+           a bound or tree PASS was checked by an older ADLC minor than the one running now             BLOCK
 
 Field-bound gates (the fields hashed):
   integration_disposition  integration_dispositions
@@ -11,9 +12,11 @@ Tree gates (the input is the checkout, so the commit is the check):
   build, unit_tests, diff_coverage, deterministic_validation, coding_standards, robustness,
   requirement_fit, test_integrity, migration_pairing, dependency_security, secrets, change_scope
 
-`adlc gates refresh` writes inputs_hash and checked_at_commit. COMMIT_PR refuses a field-bound stamp
-whose hash no longer matches, and a stamp whose commit is not the current head when both are known. A
-tree-gate PASS counts only when it was checked at each recorded checkout's head. A gate named
+`adlc gates refresh` writes inputs_hash, checked_at_commit, and checker_version. COMMIT_PR refuses a
+field-bound stamp whose hash no longer matches, and a stamp whose commit is not the current head when
+both are known. A bound or tree PASS also needs checker_version at this ADLC's minor or newer; an older
+minor, or a stamp from before the field existed, waits for `adlc gates refresh`. A tree-gate PASS counts
+only when it was checked at each recorded checkout's head. A gate named
 `name:repository` is that repository. An unsuffixed gate on several repositories uses checked_at_commits.
 A recorded checkout whose head cannot be read does not pass. No repository on the manifest skips the
 commit check. A hand-written `merged` flag is not part of the hash. Review stamps are unchanged.
@@ -120,11 +123,48 @@ def _tree_stale(doc: dict, entry: dict, gate: str) -> str:
     return ""
 
 
+def _minor(version: str) -> tuple[int, int]:
+    parts = []
+    for piece in str(version or "0").split(".")[:2]:
+        try:
+            parts.append(int(piece))
+        except ValueError:
+            parts.append(0)
+    while len(parts) < 2:
+        parts.append(0)
+    return parts[0], parts[1]
+
+
+def checker_stale(entry: dict) -> str:
+    """A PASS from an older minor, or from before checker_version, is not this ADLC's check.
+
+    A version this process cannot read does not count as "older than everything", so a legacy PASS
+    cannot slip through. A checker_version whose seal does not match was left by an older writer or
+    edited by hand: it is not trusted, and it does not fail MAN-021.
+    """
+    from .manifest import checker_seal
+    from .version import SEMVER, current
+    gate = entry.get("gate") or "gate"
+    now = current()
+    if not SEMVER.match(now or ""):
+        return f"{gate} PASS cannot be accepted: this ADLC's version could not be read"
+    have = str(entry.get("checker_version") or "")
+    if have and entry.get("checker_seal") != checker_seal(entry):
+        have = ""
+    if _minor(have) >= _minor(now):
+        return ""
+    shown = have or "before 1.4.0"
+    return f"{gate} PASS was checked by ADLC {shown}; this ADLC is {now}"
+
+
 def stale(doc: dict, entry: dict, head_commit: str | None = None) -> str:
     """Why this PASS stamp is not current, or "" when it still matches."""
     gate = entry.get("gate") or ""
     if entry.get("status") != "PASS" or (gate not in BOUND and not tree_name(gate)):
         return ""
+    old = checker_stale(entry)
+    if old:
+        return old
     if gate in BOUND:
         want = digest(doc, gate)
         have = entry.get("inputs_hash") or ""

@@ -265,11 +265,27 @@ def schema_errors(doc) -> list[str] | None:
     return sorted(out)
 
 
-def gate_digest(entry: dict) -> str:
-    """Hash of the fields a command records. A later edit of the status no longer matches."""
+def _gate_body(entry: dict, version: bool = False) -> dict:
+    keys = ["gate", "status", "rationale", "recorded_by", "checked_at_commit", "inputs_hash"]
+    body = {k: entry.get(k) for k in keys}
+    if version:
+        body["checker_version"] = entry.get("checker_version") or ""
+    return body
+
+
+def _sha256(body: dict) -> str:
     import hashlib
-    body = {k: entry.get(k) for k in ("gate", "status", "rationale", "recorded_by", "checked_at_commit", "inputs_hash")}
     return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
+
+
+def gate_digest(entry: dict) -> str:
+    """Hash of the fields a command records. checker_version is not included, so a 1.3 reader still matches."""
+    return _sha256(_gate_body(entry))
+
+
+def checker_seal(entry: dict) -> str:
+    """Binds checker_version to those same fields. An older rewrite or a hand edit will not match."""
+    return _sha256(_gate_body(entry, version=True))
 
 
 def check(manifest_path: str) -> Result:
@@ -699,6 +715,24 @@ def standing_gates(doc: dict) -> set[str]:
     return names
 
 
+def _gate_spec(name: str) -> dict:
+    spec = yaml.safe_load(GATES.read_text(encoding="utf-8"))["gates"]
+    return spec.get(name.split(":", 1)[0]) or {}
+
+
+def _gate_home(name: str) -> str:
+    """A runner, command, or agent produces this gate. Empty when this module has no check for it."""
+    base = name.split(":", 1)[0]
+    from . import gates
+    if base in gates.REPO_LESS or base in gates.RECORDS or base in gates.REPO_RUNNERS or base in gates.ON_COMMAND \
+            or base in gates.PER_REPO or base == "deterministic_validation":
+        return base
+    spec = _gate_spec(base)
+    if spec.get("agent") or spec.get("commands"):
+        return base
+    return ""
+
+
 def _required_gates(ctx: Ctx, res: Result, rule: str = "MAN-012") -> None:
     excepted = {e.get("gate") for e in ctx.doc.get("exceptions", [])
                 if all(e.get(k) for k in APPROVAL_FIELDS) and not e.get("test_ids") and not e.get("removed_at")
@@ -715,8 +749,11 @@ def _required_gates(ctx: Ctx, res: Result, rule: str = "MAN-012") -> None:
             continue
         if name in excepted and name not in NEVER_WAIVABLE:
             continue
-        res.add(rule, BLOCK, f"required gate {name} is {status or 'not recorded'} "
-                             f"({ctx.doc.get('task_type') or DEFAULT_TYPE} template)")
+        home = _gate_home(name)
+        detail = f" ({ctx.doc.get('task_type') or DEFAULT_TYPE} template)"
+        if not home:
+            detail += "; this module has no check for it"
+        res.add(rule, BLOCK, f"required gate {name} is {status or 'not recorded'}{detail}")
 
 
 def _patch(repo: str, base: str, cached: bool) -> str:

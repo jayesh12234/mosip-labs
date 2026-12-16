@@ -135,9 +135,12 @@ def _stamp(doc: dict, gate: str, status: str, why: str) -> None:
     if entry is None:
         entry = {"gate": gate}
         gates.append(entry)
-    entry.update(status=status, rationale=why[:500], recorded_by="command")
+    from .version import current
+    entry.update(status=status, rationale=why[:500], recorded_by="command", checker_version=current())
     entry.pop("entry_hash", None)
+    entry.pop("checker_seal", None)
     entry["entry_hash"] = manifest.gate_digest(entry)
+    entry["checker_seal"] = manifest.checker_seal(entry)
 
 
 def stamp_gate(path: str, gate: str, status: str, why: str) -> Result:

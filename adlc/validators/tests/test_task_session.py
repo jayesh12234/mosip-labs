@@ -231,13 +231,35 @@ def test_gates_refresh_shows_an_excepted_gate_as_excepted(tmp_path, repo):
     assert any("MOSIP-45835" in f.message for f in res.findings if f.rule_id == "GAT-005")
 
 
+def test_refresh_renews_a_testrig_pass_at_the_same_commit(tmp_path, repo):
+    from adlc.version import current
+    (repo / "api-test").mkdir()
+    m = wired(tmp_path, repo)
+    head = git(repo, "rev-parse", "HEAD").strip()
+    d = json.loads(m.read_text(encoding="utf-8"))
+    d["gates"] = [{"gate": "deterministic_validation", "status": "PASS", "checked_at_commit": head,
+                   "rationale": "testrig passed", "evidence_refs": ["evidence/old.json"]}]
+    m.write_text(json.dumps(d), encoding="utf-8")
+    res = gates.refresh(str(m))
+    saved = gate(m, "deterministic_validation")
+    assert saved["status"] == "PASS" and saved["rationale"] == "testrig passed"
+    assert saved["checker_version"] == current() and "checker_version renewed" in res.to_text()
+    (repo / "src" / "a.py").write_text("x = 2\n", encoding="utf-8")
+    git(repo, "add", "-A")
+    git(repo, "commit", "-q", "-s", "-m", "MOSIP-1: move")
+    gates.refresh(str(m))
+    assert gate(m, "deterministic_validation")["status"] == "NOT_RUN"
+
+
 def test_gates_refresh_records_what_the_validators_return(tmp_path, repo):
     m = wired(tmp_path, repo)
     res = gates.refresh(str(m))
     change = gate(m, "change_scope")                                        # QUALITY_GATE: not this state
     assert change is None
     ti = gate(m, "test_integrity")
+    from adlc.version import current
     assert ti["status"] == "PASS" and ti["checked_at_commit"] == git(repo, "rev-parse", "HEAD").strip()
+    assert ti["checker_version"] == current()
     assert (m.parent / ti["evidence_refs"][0]).is_file()
     assert gate(m, "build")["status"] == "NOT_RUN"                          # no record: never PASS
     assert res.status == "FAIL" and "GAT-002" in {f.rule_id for f in res.findings}

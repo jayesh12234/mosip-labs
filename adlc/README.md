@@ -17,7 +17,7 @@ commit/push, so a chat cannot pass for a done SDLC. [Why ADLC Framework on Curso
 
 | | |
 |---|---|
-| Version | `1.3.0` (see `VERSION`) |
+| Version | `1.4.0` (see `VERSION`) |
 | Design | `../AI_Engineering_Agent_Full_SDLC_Implementation_Blueprint_v2.1.html` (authoritative) and `../AI_Engineering_Agent_Full_SDLC_Updated_Plan_v1.3.html` |
 | Lineage | Copied from the SDET Architect Assistant 0.2.0. Its proven workflow is the `test-automation` task type and the `agents/qa/` specialty |
 | Pilots | **PILOT-001** (test automation): [mosip/pre-registration#1088](https://github.com/mosip/pre-registration/pull/1088) · **PILOT-002** (bug fix MOSIP-38854): [mosip/pre-registration#1089](https://github.com/mosip/pre-registration/pull/1089) |
@@ -263,6 +263,7 @@ fails to run (e.g. PyYAML missing), shell and write actions ask the user instead
 - [Why ADLC Framework on Cursor or Claude](#why-adlc-framework-on-cursor-or-claude)
 - [How you start it (Cursor, Claude or terminal)](#how-you-start-it-cursor-claude-or-terminal)
 - [1.3.0: handoff, a bug list, and an optional screen](#130-handoff-a-bug-list-and-an-optional-screen)
+- [1.4.0: which ADLC checked a gate](#140-which-adlc-checked-a-gate)
 1. [What it is (and is not)](#1-what-it-is-and-is-not)
 2. [Architecture](#2-architecture)
 3. [The workflow](#3-the-workflow)
@@ -414,6 +415,14 @@ Every queued bug gets `packets/REPO.md`. `adlc status` prints it in the facts bl
 Reproduction, tests, and gates for that bug still run. The shared note replaces a second reading of the same build, layout, and test setup.
 
 The queue file is `.adlc-work/bug-queue.json` (or beside the tasks directory when `ADLC_TASKS` points somewhere else). It records the order, which bug is current, which are parked, the repo path, and the commit the note was taken at.
+
+## 1.4.0: which ADLC checked a gate
+
+`adlc gates refresh` writes `checker_version` on the gate it records. At COMMIT_PR, a PASS on a bound or tree gate counts only when that version is this ADLC's minor version or newer (MAN-020). A PASS from an older minor, or from before this field existed, waits for `adlc gates refresh`. A patch of the same minor version does not. The version is not part of `entry_hash`, so an older ADLC still accepts the record. A version whose seal does not match is ignored. A copy that cannot read its own version does not accept the pass.
+
+For a module with `api-test/`, refresh does not re-run `deterministic_validation`. A PASS checked at the current HEAD keeps its result and receives this checker version. A checkout that has moved is recorded NOT_RUN.
+
+A required gate that this module has no runner, command, or agent for is named in the finding: this module has no check for it (MAN-012). The move stops.
 
 ---
 
