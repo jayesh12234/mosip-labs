@@ -490,6 +490,10 @@
             "type": "string",
             "description": "sha256 of the manifest fields this deterministic gate read; COMMIT_PR refuses a PASS whose hash no longer matches (MAN-020). Optional on older stamps."
           },
+          "checker_version": {
+            "type": "string",
+            "description": "ADLC version that recorded this gate. COMMIT_PR refuses a PASS on a bound or tree gate whose major.minor is older than the ADLC now running, or that has no version (MAN-020). A later patch of the same minor still counts."
+          },
           "checked_at_commits": {
             "type": "object",
             "additionalProperties": {

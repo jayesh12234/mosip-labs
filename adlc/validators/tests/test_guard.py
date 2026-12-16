@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from adlc import guard, hook, manifest
+from adlc.version import current
 
 ROOT = Path(__file__).resolve().parents[2]
 HUMAN = {"approver": "mohan", "reason": "r", "scope": "s", "timestamp": "2026-10-28T00:00:00Z"}
@@ -27,7 +28,7 @@ def write_manifest(tmp_path, **over):
         "testcases": {"canonical_format": "none"},
         "repair": {"attempt_count": 0, "dev_attempt_count": 0, "attempt_history": [], "classification": ""},
         "reviews": {"implementation_review": "PASS", "fresh_context_review": "PASS"},
-        "gates": [{"gate": g, "status": "PASS"} for g in
+        "gates": [{"gate": g, "status": "PASS", "checker_version": current()} for g in
                   ("quality_gate", "deterministic_validation", "change_scope", "secrets", "token_budget")],
         "approvals": [{"action": "commit_pr", **HUMAN}],
         "evidence_refs": [],

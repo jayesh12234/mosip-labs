@@ -26,6 +26,7 @@ from . import (branch, branch_env, change_scope, ci_coverage, coding_standards, 
                onboarding, requirement_clarity, requirement_fit, robustness, secrets_scan, systest, test_integrity,
                traceability)
 from .freshness import BOUND, branch_head, checkout_heads, digest, tree_name
+from .version import current as version_current
 from .gitio import changed_files, changed_or_wide, head, rename_sources
 from .result import BLOCK, INFO, WARN, Result
 
@@ -574,7 +575,7 @@ def _record(manifest_path: str, fresh: dict) -> None:
         if gate in BOUND:
             entry["inputs_hash"] = digest(doc, gate)
         entry.update(status=status, rationale=why, evidence_refs=refs, checked_at_commit=commit, checked_at=at,
-                     recorded_by="command")
+                     recorded_by="command", checker_version=version_current())
         entry.pop("entry_hash", None)
         entry["entry_hash"] = manifest.gate_digest(entry)
     p.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

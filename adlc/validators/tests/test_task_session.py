@@ -237,7 +237,9 @@ def test_gates_refresh_records_what_the_validators_return(tmp_path, repo):
     change = gate(m, "change_scope")                                        # QUALITY_GATE: not this state
     assert change is None
     ti = gate(m, "test_integrity")
+    from adlc.version import current
     assert ti["status"] == "PASS" and ti["checked_at_commit"] == git(repo, "rev-parse", "HEAD").strip()
+    assert ti["checker_version"] == current()
     assert (m.parent / ti["evidence_refs"][0]).is_file()
     assert gate(m, "build")["status"] == "NOT_RUN"                          # no record: never PASS
     assert res.status == "FAIL" and "GAT-002" in {f.rule_id for f in res.findings}

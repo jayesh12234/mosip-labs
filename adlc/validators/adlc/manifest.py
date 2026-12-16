@@ -268,7 +268,10 @@ def schema_errors(doc) -> list[str] | None:
 def gate_digest(entry: dict) -> str:
     """Hash of the fields a command records. A later edit of the status no longer matches."""
     import hashlib
-    body = {k: entry.get(k) for k in ("gate", "status", "rationale", "recorded_by", "checked_at_commit", "inputs_hash")}
+    keys = ["gate", "status", "rationale", "recorded_by", "checked_at_commit", "inputs_hash"]
+    if "checker_version" in entry:
+        keys.append("checker_version")
+    body = {k: entry.get(k) for k in keys}
     return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
 
 
@@ -699,6 +702,24 @@ def standing_gates(doc: dict) -> set[str]:
     return names
 
 
+def _gate_spec(name: str) -> dict:
+    spec = yaml.safe_load(GATES.read_text(encoding="utf-8"))["gates"]
+    return spec.get(name.split(":", 1)[0]) or {}
+
+
+def _gate_home(name: str) -> str:
+    """A runner, command, or agent produces this gate. Empty when this module has no check for it."""
+    base = name.split(":", 1)[0]
+    from . import gates
+    if base in gates.REPO_LESS or base in gates.RECORDS or base in gates.REPO_RUNNERS or base in gates.ON_COMMAND \
+            or base in gates.PER_REPO or base == "deterministic_validation":
+        return base
+    spec = _gate_spec(base)
+    if spec.get("agent") or spec.get("commands"):
+        return base
+    return ""
+
+
 def _required_gates(ctx: Ctx, res: Result, rule: str = "MAN-012") -> None:
     excepted = {e.get("gate") for e in ctx.doc.get("exceptions", [])
                 if all(e.get(k) for k in APPROVAL_FIELDS) and not e.get("test_ids") and not e.get("removed_at")
@@ -715,8 +736,11 @@ def _required_gates(ctx: Ctx, res: Result, rule: str = "MAN-012") -> None:
             continue
         if name in excepted and name not in NEVER_WAIVABLE:
             continue
-        res.add(rule, BLOCK, f"required gate {name} is {status or 'not recorded'} "
-                             f"({ctx.doc.get('task_type') or DEFAULT_TYPE} template)")
+        home = _gate_home(name)
+        detail = f" ({ctx.doc.get('task_type') or DEFAULT_TYPE} template)"
+        if not home:
+            detail += "; this module has no check for it"
+        res.add(rule, BLOCK, f"required gate {name} is {status or 'not recorded'}{detail}")
 
 
 def _patch(repo: str, base: str, cached: bool) -> str:

@@ -9,6 +9,13 @@ because Claude Code updates an installed plugin only when that version changes. 
   changed for them.
 - **MAJOR**: a change that can break a task in progress (state machine, manifest schema). Finish or restart open tasks.
 
+## 1.4.0
+
+MINOR. A PASS records the ADLC that checked it. A required gate with no check in this module is named, and the move still stops.
+
+- `adlc gates refresh` writes `checker_version` on each gate it records. At COMMIT_PR, a PASS on a bound or tree gate that was checked by an older minor version, or that has no version, does not count (MAN-020). `adlc gates refresh` runs it again. A later patch of the same minor version does not.
+- A required gate that this module cannot run, and that no command or agent produces, is reported as having no check here (MAN-012). The move stops.
+
 ## 1.3.0
 
 MINOR. A new task carries a handoff, and an exception stays as the person approved it. A task recorded before 1.3.0 is not held to the handoff.

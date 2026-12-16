@@ -69,13 +69,16 @@ def ids(res):
 
 
 def bind(d):
-    """Stamp inputs_hash and checked_at_commit so a synthesized commit stamp matches this manifest."""
+    """Stamp inputs_hash, checked_at_commit, and checker_version so a synthesized commit stamp matches."""
     from adlc.freshness import BOUND, checkout_heads, digest, tree_name
+    from adlc.version import current
     heads = checkout_heads(d)
     for g in d.get("gates") or []:
         if g.get("status") != "PASS":
             continue
         gate = g.get("gate") or ""
+        if (gate in BOUND or tree_name(gate)) and "checker_version" not in g:
+            g["checker_version"] = current()
         if gate in BOUND and not g.get("inputs_hash"):
             g["inputs_hash"] = digest(d, gate)
         if not tree_name(gate):
@@ -107,7 +110,7 @@ def regression_record(tmp_path, candidate="branch-report", status="PASS", name="
     from adlc import systest
     if not (tmp_path / ".git").is_dir():                         # reports live in a checkout, as on a real branch
         git(tmp_path, "init", "-q")
-        (tmp_path / ".git/info/exclude").write_text("*.json\nevidence/\npackets/\nevidence-old/\n")
+        (tmp_path / ".git/info/exclude").write_text("*.json\n*.adlc.lock\nevidence/\npackets/\nevidence-old/\n")
         git(tmp_path, "-c", "user.name=T", "-c", "user.email=t@example.org", "commit", "-q", "--allow-empty", "-m", "base")
     (tmp_path / "evidence").mkdir(exist_ok=True)
     for side in (baseline, candidate):
@@ -554,6 +557,7 @@ def test_documentation_path_has_no_regression_or_second_review(tmp_path):
     assert "secrets" in " ".join(f.message for f in res.findings)                # never waivable, never skipped
     d["gates"].append({"gate": "secrets", "status": "PASS"})
     d["gates"].append({"gate": "token_budget", "status": "PASS"})
+    bind(d)
     assert manifest.transition(write(tmp_path, d), "COMMIT_PR").status == "PASS"
     d["task_type"] = "feature"                                                   # other types still need regression
     assert "full_regression" in " ".join(f.message for f in manifest.transition(write(tmp_path, d), "COMMIT_PR").findings)
@@ -2455,9 +2459,10 @@ def test_feature_design_waits_on_integration_disposition(tmp_path):
 
 def test_commit_rejects_a_bound_pass_after_the_inputs_change(tmp_path):
     from adlc.freshness import digest
+    from adlc.version import current
     rows = [{"kind": "build", "target": "", "reason": "no existing helper"}]
     d = doc(current_state="QUALITY_GATE", integration_dispositions=rows,
-            gates=[{"gate": "integration_disposition", "status": "PASS"}])
+            gates=[{"gate": "integration_disposition", "status": "PASS", "checker_version": current()}])
     d["gates"][0]["inputs_hash"] = digest(d, "integration_disposition")
     assert "MAN-020" not in ids(manifest.transition(write(tmp_path, d), "COMMIT_PR"))
     d["integration_dispositions"][0]["reason"] = "rewritten after the stamp"
@@ -2467,9 +2472,11 @@ def test_commit_rejects_a_bound_pass_after_the_inputs_change(tmp_path):
 
 def test_commit_rejects_a_bound_pass_checked_at_another_commit(svc, tmp_path):
     from adlc.freshness import digest
+    from adlc.version import current
     head = git(svc, "rev-parse", "HEAD").strip()
     d = doc(current_state="QUALITY_GATE", scope=_svc_scope(svc), hard_dependencies=[],
-            gates=[{"gate": "dependencies_merged", "status": "PASS", "checked_at_commit": head}])
+            gates=[{"gate": "dependencies_merged", "status": "PASS", "checked_at_commit": head,
+                    "checker_version": current()}])
     d["gates"][0]["inputs_hash"] = digest(d, "dependencies_merged")
     assert "MAN-020" not in ids(manifest.transition(write(tmp_path, d), "COMMIT_PR"))
     d["gates"][0]["checked_at_commit"] = "a" * 40
@@ -2478,14 +2485,17 @@ def test_commit_rejects_a_bound_pass_checked_at_another_commit(svc, tmp_path):
 
 
 def test_commit_rejects_a_bound_pass_with_no_inputs_hash(tmp_path):
-    d = doc(current_state="QUALITY_GATE", gates=[{"gate": "dependencies_merged", "status": "PASS", "merged": True}])
+    from adlc.version import current
+    d = doc(current_state="QUALITY_GATE", gates=[{"gate": "dependencies_merged", "status": "PASS", "merged": True,
+                                                  "checker_version": current()}])
     assert "MAN-020" in ids(manifest.transition(write(tmp_path, d), "COMMIT_PR"))
 
 
 def test_commit_rejects_a_tree_gate_checked_at_another_commit(svc, tmp_path):
     head = git(svc, "rev-parse", "HEAD").strip()
+    from adlc.version import current
     d = doc(current_state="QUALITY_GATE", scope=_svc_scope(svc),
-            gates=[{"gate": "secrets", "status": "PASS", "checked_at_commit": head},
+            gates=[{"gate": "secrets", "status": "PASS", "checked_at_commit": head, "checker_version": current()},
                    {"gate": "design_readiness", "status": "PASS", "checked_at_commit": "b" * 40}])
     assert "MAN-020" not in ids(manifest.transition(write(tmp_path, d), "COMMIT_PR"))
     d["gates"][0]["checked_at_commit"] = "c" * 40
@@ -2496,22 +2506,25 @@ def test_commit_rejects_a_tree_gate_checked_at_another_commit(svc, tmp_path):
 
 
 def test_commit_rejects_a_tree_gate_with_no_commit(svc, tmp_path):
+    from adlc.version import current
     d = doc(current_state="QUALITY_GATE", scope=_svc_scope(svc),
-            gates=[{"gate": "change_scope", "status": "PASS"}])
+            gates=[{"gate": "change_scope", "status": "PASS", "checker_version": current()}])
     res = manifest.transition(write(tmp_path, d), "COMMIT_PR")
     assert any(f.rule_id == "MAN-020" and "change_scope" in f.message for f in res.findings)
 
 
 def test_tree_gate_without_a_checkout_is_not_a_stale_pass(tmp_path):
-    d = doc(current_state="QUALITY_GATE", gates=[{"gate": "secrets", "status": "PASS"}])
+    from adlc.version import current
+    d = doc(current_state="QUALITY_GATE", gates=[{"gate": "secrets", "status": "PASS", "checker_version": current()}])
     assert "MAN-020" not in ids(manifest.transition(write(tmp_path, d), "COMMIT_PR"))
 
 
 def test_tree_gate_with_an_unreadable_checkout_is_stale(tmp_path):
     missing = tmp_path / "gone"
     scope = {"module": "m", "repositories": [{"name": "m", "path": str(missing)}], "approved_paths": ["src/**"]}
+    from adlc.version import current
     d = doc(current_state="QUALITY_GATE", scope=scope,
-            gates=[{"gate": "secrets", "status": "PASS", "checked_at_commit": "a" * 40}])
+            gates=[{"gate": "secrets", "status": "PASS", "checked_at_commit": "a" * 40, "checker_version": current()}])
     res = manifest.transition(write(tmp_path, d), "COMMIT_PR")
     assert any(f.rule_id == "MAN-020" and "unreadable" in f.message for f in res.findings)
 
@@ -2528,8 +2541,9 @@ def test_commit_rejects_a_later_repository_moving_on(tmp_path):
     scope = {"module": "m", "repositories": [
         {"name": "one", "path": str(one), "base_branch": "master"},
         {"name": "two", "path": str(two), "base_branch": "master"}], "approved_paths": ["**"]}
+    from adlc.version import current
     d = doc(current_state="QUALITY_GATE", scope=scope, gates=[{
-        "gate": "secrets", "status": "PASS", "checked_at_commit": head_one,
+        "gate": "secrets", "status": "PASS", "checked_at_commit": head_one, "checker_version": current(),
         "checked_at_commits": {"one": head_one, "two": head_two}}])
     assert "MAN-020" not in ids(manifest.transition(write(tmp_path, d), "COMMIT_PR"))
     (two / "f.txt").write_text("b\n", encoding="utf-8")
@@ -2537,9 +2551,40 @@ def test_commit_rejects_a_later_repository_moving_on(tmp_path):
     res = manifest.transition(write(tmp_path, d, "later.json"), "COMMIT_PR")
     stale = [f.message for f in res.findings if f.rule_id == "MAN-020"]
     assert any("secrets" in m and "two" in m for m in stale)
-    d["gates"] = [{"gate": "coding_standards:two", "status": "PASS", "checked_at_commit": head_two}]
+    d["gates"] = [{"gate": "coding_standards:two", "status": "PASS", "checked_at_commit": head_two,
+                   "checker_version": current()}]
     res = manifest.transition(write(tmp_path, d, "split.json"), "COMMIT_PR")
     assert any(f.rule_id == "MAN-020" and "coding_standards:two" in f.message for f in res.findings)
+
+
+def test_commit_rejects_a_pass_checked_by_an_older_adlc(tmp_path):
+    from adlc.freshness import digest
+    from adlc.version import current
+    now = current()
+    major, minor = now.split(".")[:2]
+    d = doc(current_state="QUALITY_GATE", gates=[{
+        "gate": "dependencies_merged", "status": "PASS", "checker_version": "1.3.0"}])
+    d["gates"][0]["inputs_hash"] = digest(d, "dependencies_merged")
+    res = manifest.transition(write(tmp_path, d), "COMMIT_PR")
+    assert any(f.rule_id == "MAN-020" and "1.3.0" in f.message and now in f.message for f in res.findings)
+    d["gates"][0].pop("checker_version")
+    res = manifest.transition(write(tmp_path, d, "missing.json"), "COMMIT_PR")
+    assert any(f.rule_id == "MAN-020" and "before 1.4.0" in f.message for f in res.findings)
+    d["gates"][0]["checker_version"] = f"{major}.{minor}.99"
+    res = manifest.transition(write(tmp_path, d, "patch.json"), "COMMIT_PR")
+    assert not any("checked by ADLC" in f.message for f in res.findings)
+
+
+def test_required_gate_with_no_check_is_named():
+    from adlc.result import Result
+    ctx = manifest.Ctx({"task_type": "documentation", "task_id": "t", "gates": [], "current_state": "INTAKE"})
+    ctx.tpl = {**ctx.tpl, "required_gates": ["no_such_gate", "secrets"]}
+    res = Result("t")
+    manifest._required_gates(ctx, res)
+    named = [f for f in res.findings if "no_such_gate" in f.message]
+    kept = [f.message for f in res.findings if f.message.startswith("required gate secrets")]
+    assert named and named[0].rule_id == "MAN-012" and "no check" in named[0].message
+    assert kept and "no check" not in kept[0]
 
 
 def test_inputs_hash_matches_a_fixed_payload():
