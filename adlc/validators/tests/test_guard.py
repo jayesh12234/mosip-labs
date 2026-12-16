@@ -9,6 +9,7 @@ from pathlib import Path
 import pytest
 
 from adlc import guard, hook, manifest
+from adlc.manifest import checker_seal
 from adlc.version import current
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -17,6 +18,12 @@ HUMAN = {"approver": "mohan", "reason": "r", "scope": "s", "timestamp": "2026-10
 
 def ids(res):
     return {f.rule_id for f in res.findings}
+
+
+def _sealed(name):
+    entry = {"gate": name, "status": "PASS", "checker_version": current()}
+    entry["checker_seal"] = checker_seal(entry)
+    return entry
 
 
 def write_manifest(tmp_path, **over):
@@ -28,7 +35,7 @@ def write_manifest(tmp_path, **over):
         "testcases": {"canonical_format": "none"},
         "repair": {"attempt_count": 0, "dev_attempt_count": 0, "attempt_history": [], "classification": ""},
         "reviews": {"implementation_review": "PASS", "fresh_context_review": "PASS"},
-        "gates": [{"gate": g, "status": "PASS", "checker_version": current()} for g in
+        "gates": [_sealed(g) for g in
                   ("quality_gate", "deterministic_validation", "change_scope", "secrets", "token_budget")],
         "approvals": [{"action": "commit_pr", **HUMAN}],
         "evidence_refs": [],

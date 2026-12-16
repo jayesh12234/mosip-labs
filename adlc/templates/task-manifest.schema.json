@@ -492,7 +492,11 @@
           },
           "checker_version": {
             "type": "string",
-            "description": "ADLC version that recorded this gate. COMMIT_PR refuses a PASS on a bound or tree gate whose major.minor is older than the ADLC now running, or that has no version (MAN-020). A later patch of the same minor still counts."
+            "description": "ADLC version that recorded this gate. COMMIT_PR refuses a PASS on a bound or tree gate whose major.minor is older than the ADLC now running, or that has no version (MAN-020). A later patch of the same minor still counts. It is not part of entry_hash, so an older ADLC still accepts the record."
+          },
+          "checker_seal": {
+            "type": "string",
+            "description": "sha256 of the recorded gate fields plus checker_version. COMMIT_PR ignores a checker_version whose seal does not match, and does not treat that as a tampered entry (MAN-021 stays on entry_hash)."
           },
           "checked_at_commits": {
             "type": "object",

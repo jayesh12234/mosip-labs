@@ -136,11 +136,21 @@ def _minor(version: str) -> tuple[int, int]:
 
 
 def checker_stale(entry: dict) -> str:
-    """A PASS from an older minor, or from before checker_version, is not this ADLC's check."""
-    from .version import current
+    """A PASS from an older minor, or from before checker_version, is not this ADLC's check.
+
+    A version this process cannot read does not count as "older than everything", so a legacy PASS
+    cannot slip through. A checker_version whose seal does not match was left by an older writer or
+    edited by hand: it is not trusted, and it does not fail MAN-021.
+    """
+    from .manifest import checker_seal
+    from .version import SEMVER, current
     gate = entry.get("gate") or "gate"
-    have = str(entry.get("checker_version") or "")
     now = current()
+    if not SEMVER.match(now or ""):
+        return f"{gate} PASS cannot be accepted: this ADLC's version could not be read"
+    have = str(entry.get("checker_version") or "")
+    if have and entry.get("checker_seal") != checker_seal(entry):
+        have = ""
     if _minor(have) >= _minor(now):
         return ""
     shown = have or "before 1.4.0"

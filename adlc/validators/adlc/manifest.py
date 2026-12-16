@@ -265,14 +265,27 @@ def schema_errors(doc) -> list[str] | None:
     return sorted(out)
 
 
-def gate_digest(entry: dict) -> str:
-    """Hash of the fields a command records. A later edit of the status no longer matches."""
-    import hashlib
+def _gate_body(entry: dict, version: bool = False) -> dict:
     keys = ["gate", "status", "rationale", "recorded_by", "checked_at_commit", "inputs_hash"]
-    if "checker_version" in entry:
-        keys.append("checker_version")
     body = {k: entry.get(k) for k in keys}
+    if version:
+        body["checker_version"] = entry.get("checker_version") or ""
+    return body
+
+
+def _sha256(body: dict) -> str:
+    import hashlib
     return hashlib.sha256(json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode()).hexdigest()
+
+
+def gate_digest(entry: dict) -> str:
+    """Hash of the fields a command records. checker_version is not included, so a 1.3 reader still matches."""
+    return _sha256(_gate_body(entry))
+
+
+def checker_seal(entry: dict) -> str:
+    """Binds checker_version to those same fields. An older rewrite or a hand edit will not match."""
+    return _sha256(_gate_body(entry, version=True))
 
 
 def check(manifest_path: str) -> Result:

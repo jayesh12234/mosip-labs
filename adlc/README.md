@@ -418,7 +418,9 @@ The queue file is `.adlc-work/bug-queue.json` (or beside the tasks directory whe
 
 ## 1.4.0: which ADLC checked a gate
 
-`adlc gates refresh` writes `checker_version` on the gate it records. At COMMIT_PR, a PASS on a bound or tree gate counts only when that version is this ADLC's minor version or newer (MAN-020). A PASS from an older minor, or from before this field existed, waits for `adlc gates refresh`. A patch of the same minor version does not.
+`adlc gates refresh` writes `checker_version` on the gate it records. At COMMIT_PR, a PASS on a bound or tree gate counts only when that version is this ADLC's minor version or newer (MAN-020). A PASS from an older minor, or from before this field existed, waits for `adlc gates refresh`. A patch of the same minor version does not. The version is not part of `entry_hash`, so an older ADLC still accepts the record. A version whose seal does not match is ignored. A copy that cannot read its own version does not accept the pass.
+
+For a module with `api-test/`, refresh does not re-run `deterministic_validation`. A PASS checked at the current HEAD keeps its result and receives this checker version. A checkout that has moved is recorded NOT_RUN.
 
 A required gate that this module has no runner, command, or agent for is named in the finding: this module has no check for it (MAN-012). The move stops.
 

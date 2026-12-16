@@ -450,6 +450,13 @@ def refresh(manifest_path: str, state: str | None = None, every: bool = False, r
                                              f"this refresh read {other}, so its {one.status} is not this task's result",
                             remediation="refresh from the task's own worktree or with the checkout at the task's commit")
                     continue
+            if _delegated_pass_still_current(name, one, kept, items):
+                res.add("GAT-001", INFO, f"{gate}: PASS kept; api-test/ is decided by testcase, expected-diff and coverage. "
+                                         "checker_version renewed")
+                commit = _head(items[0][0]) if items and items[0][0] else str(kept.get("checked_at_commit") or "")
+                refs = kept.get("evidence_refs") if isinstance(kept.get("evidence_refs"), list) else []
+                fresh[gate] = ("PASS", str(kept.get("rationale") or one.summary), refs, commit)
+                continue
             out_dir.mkdir(parents=True, exist_ok=True)
             out = out_dir / f"{gate.replace(':', '-')}.json"
             out.write_text(one.to_json() + "\n", encoding="utf-8")
@@ -535,6 +542,28 @@ def _safe(runner, r: Repo, name: str) -> Result:
         return Result.not_run(name, f"{type(e).__name__}: {e}")
 
 
+def _delegated_pass_still_current(name: str, one: Result, kept: dict, items) -> bool:
+    """A module with api-test/ cannot recompute deterministic_validation here. Keep a PASS whose commit is still HEAD."""
+    if name != "deterministic_validation" or one.status != "NOT_RUN" or kept.get("status") != "PASS":
+        return False
+    if not any(r and r.path and (Path(r.path) / "api-test").is_dir() for r, _ in items):
+        return False
+    commits = kept.get("checked_at_commits") if isinstance(kept.get("checked_at_commits"), dict) else {}
+    checked = str(kept.get("checked_at_commit") or "")
+    seen = False
+    for r, _ in items:
+        if not r or not r.path:
+            continue
+        sha = _head(r)
+        if not sha:
+            return False
+        seen = True
+        want = str(commits.get(r.name) or checked)
+        if not want or want != sha:
+            return False
+    return seen
+
+
 def _head(r: Repo | None) -> str:
     try:
         return head(r.path) if r and r.path else ""
@@ -577,6 +606,8 @@ def _record(manifest_path: str, fresh: dict) -> None:
         entry.update(status=status, rationale=why, evidence_refs=refs, checked_at_commit=commit, checked_at=at,
                      recorded_by="command", checker_version=version_current())
         entry.pop("entry_hash", None)
+        entry.pop("checker_seal", None)
         entry["entry_hash"] = manifest.gate_digest(entry)
+        entry["checker_seal"] = manifest.checker_seal(entry)
     p.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     manifest.stamp_manifest(manifest_path)
