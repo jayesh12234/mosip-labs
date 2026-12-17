@@ -1,7 +1,8 @@
 """Cross-SDLC traceability: Requirement -> AC -> code -> test id -> recorded result (Plan §8).
 
   TRC-001  AC has no test (no test_ids and no matrix_row_ids)                         BLOCK
-  TRC-002  code task and the AC has no code_refs                                       BLOCK (NFR ACs: WARN)
+  TRC-002  code task and the AC has no code_refs                                       BLOCK (other NFR ACs: WARN)
+  TRC-011  a performance limit (nfr plus a time or latency budget) has no PASS test    BLOCK
   TRC-003  a test id of the AC has no recorded result on the branch (test_results)     BLOCK
   TRC-004  a test id of the AC FAILS on the branch                                     WARN (full_regression + exceptions decide)
   TRC-005  a code_ref is outside scope.approved_paths                                  BLOCK
@@ -19,6 +20,7 @@ CoverageCli already checks; this validator then only needs test_ids/matrix_row_i
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 from .change_scope import _match
@@ -26,6 +28,15 @@ from .exceptions import live as exception_live
 from .result import BLOCK, INFO, WARN, Result
 
 CODE_TASKS = {"feature", "bug-fix", "database-migration", "dependency-upgrade"}
+PERF_LIMIT = re.compile(
+    r"\b(?:latency|p95|p99|throughput)\b|\b(?:within|under)\s+\d+\s*(?:ms|milliseconds?|s|seconds?)\b|\b\d+\s*ms\b",
+    re.I,
+)
+
+
+def performance_limit(ac: dict) -> bool:
+    """An nfr criterion that states a time or latency budget. Other nfr criteria are not this check."""
+    return bool(ac.get("nfr")) and bool(PERF_LIMIT.search(str(ac.get("text") or "")))
 NEW_BEHAVIOUR_TASKS = {"feature", "bug-fix", "database-migration"}     # ACs that must be automated end to end
 
 
@@ -67,8 +78,15 @@ def run(manifest_path: str) -> Result:
         tests = ac.get("test_ids", [])
         if not tests and not ac.get("matrix_row_ids"):
             res.add("TRC-001", BLOCK, f"{aid}: no test maps to this acceptance criterion", evidence=aid)
+        perf = performance_limit(ac)
         if task_type in CODE_TASKS and not ac.get("code_refs"):
-            res.add("TRC-002", WARN if ac.get("nfr") else BLOCK, f"{aid}: no code_refs (which change implements it?)", evidence=aid)
+            res.add("TRC-002", WARN if ac.get("nfr") and not perf else BLOCK,
+                    f"{aid}: no code_refs (which change implements it?)", evidence=aid,
+                    remediation="name the file that carries this limit" if perf else "")
+        if perf and not any(seen.get(str(t).lower()) == "PASS" for t in tests):
+            res.add("TRC-011", BLOCK, f"{aid}: performance limit has no passing test on the branch",
+                    evidence=aid,
+                    remediation="record a test_id whose result is PASS and whose assertion is this time or latency limit")
         for t in tests:
             r = seen.get(t.lower())
             if r is None or r == "NOT_RUN":

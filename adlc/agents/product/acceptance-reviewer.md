@@ -1,5 +1,6 @@
 ---
 name: acceptance-reviewer
+model: opus
 description: "Review the requirement brief for completeness, testability, contradictions and missing edge cases before any design or test work starts."
 tools: Read, Grep, Glob
 permission_profile: "read-only"

@@ -113,9 +113,8 @@ records decisions the team has already made and paid for.
     gate so reviewers do not re-litigate the story.
 33. **Installed adapters must match `adapters/`.** `install.py --check` / `adlc adapter-check` fails on drift.
     A stale `.cursor/rules` is a skipped rail. Re-install with `--sync` (write --force) after an ADLC Framework upgrade.
-    The CI spec (`ci/adlc.yml`) re-renders cursor/claude/generic into a temp dir and `--check`s. A maintainer
-    with workflow scope copies that file to `.github/workflows/adlc.yml`; this repo does not claim the live
-    copy exists.
+    The CI spec (`ci/adlc.yml`) re-renders cursor/claude/generic into a temp dir and `--check`s. The live
+    copy is `.github/workflows/adlc.yml` and must match that spec. It runs when the file is on the default branch.
 34. **System tests run on the branch build, not the released env.** `adlc branch-env` refuses a missing
     `environment_kind`, refuses `post-merge-deferred` without an attributed exception, and refuses
     `api-internal.released` as if it were the branch (BEV-004; open-questions Q8). Laptop recipe:

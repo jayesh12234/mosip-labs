@@ -13,6 +13,7 @@ IMPLEMENTATION_REVIEW is refused until the gate PASSes.
   ROB-005  api:true AC with no error-path record (status/error_code + test id)                    BLOCK
   ROB-006  code task missing implementation.robustness (exception_reuse + hot_path_notes)         BLOCK
   ROB-007  a rule approval names an AC that is not on the task: not honoured                      WARN
+  ROB-008  a repository, jdbc, or entity-manager call added inside a for, while, or forEach       BLOCK
   MAN-001  the manifest fails its schema (reported with JSON paths before any check reads it)     BLOCK
 
 A finding a person accepted is APPROVED, not a FAIL: a row in the task's approvals.yaml (`adlc approval add
@@ -42,6 +43,12 @@ SLEEP_RX = re.compile(
     r"Thread\.sleep\s*\(|TimeUnit\.\w+\.sleep\s*\(|time\.sleep\s*\("
     r"|await\s+new\s+Promise\([^)]*setTimeout"
 )
+QUERY_RX = re.compile(
+    r"\b\w*(?:repository|jdbctemplate|entitymanager|mongotemplate)\w*\s*\.\s*[A-Za-z_]\w*"
+    r"|\.create(?:Native)?Query\s*\(",
+    re.I,
+)
+LOOP_HEAD = re.compile(r"\b(?:for|while)\s*\(|\.forEach\s*\(")
 THROWS_RAW = re.compile(r"\bthrows\s+Exception\b")
 CATCH_HEAD = re.compile(r"\bcatch\s*\(")
 EXCEPT_HEAD = re.compile(r"^\s*except\s+([^:]*)\s*:", re.M)
@@ -117,6 +124,77 @@ def _py_excepts(text: str) -> list[tuple[int, str, str, int, int]]:
             j += 1
         out.append((idx + 1, m.group(1).strip() or "", "\n".join(body_lines), idx + 2, j))
     return out
+
+
+def _brace_spans(text: str, head: re.Pattern[str]) -> list[tuple[int, int]]:
+    """Line ranges of for/while/forEach bodies. A one-line call with no brace is that line only."""
+    out = []
+    i, n = 0, len(text)
+    line_at = [1]
+    for ch in text:
+        line_at.append(line_at[-1] + (1 if ch == "\n" else 0))
+    while True:
+        m = head.search(text, i)
+        if not m:
+            break
+        brace = text.find("{", m.end())
+        semi = text.find(";", m.end())
+        if brace < 0 or (semi >= 0 and semi < brace):
+            end = semi if semi >= 0 else m.end()
+            out.append((line_at[m.start()], line_at[min(end, n - 1)]))
+            i = end + 1
+            continue
+        depth, j = 1, brace + 1
+        while j < n and depth:
+            if text[j] == "{":
+                depth += 1
+            elif text[j] == "}":
+                depth -= 1
+            j += 1
+        out.append((line_at[m.start()], line_at[min(j - 1, n - 1)]))
+        i = j
+    return out
+
+
+def _py_loop_spans(text: str) -> list[tuple[int, int]]:
+    lines = text.splitlines()
+    out = []
+    for idx, line in enumerate(lines):
+        m = re.match(r"^(\s*)(?:for|while)\b.*:\s*(?:#.*)?$", line)
+        if not m:
+            continue
+        indent = len(m.group(1))
+        j = idx + 1
+        while j < len(lines):
+            raw = lines[j]
+            if raw.strip() and (len(raw) - len(raw.lstrip())) <= indent:
+                break
+            j += 1
+        out.append((idx + 1, max(idx + 1, j)))
+    return out
+
+
+def _queries_in_loops(path: str, text: str, added_nos: set[int]) -> list[tuple[int, str]]:
+    if path.endswith((".java", ".kt")):
+        spans = _brace_spans(text, LOOP_HEAD)
+    elif path.endswith(".py"):
+        spans = _py_loop_spans(text)
+    else:
+        return []
+    lines = text.splitlines()
+    hits = []
+    seen: set[int] = set()
+    for start, end in spans:
+        for n in range(start, end + 1):
+            if n not in added_nos or n in seen or n < 1 or n > len(lines):
+                continue
+            raw = lines[n - 1]
+            if raw.strip().startswith(("//", "*", "#")):
+                continue
+            if QUERY_RX.search(raw):
+                seen.add(n)
+                hits.append((n, raw.strip()[:120]))
+    return hits
 
 
 def _touches(added_lines: set[int], start: int, end: int) -> bool:
@@ -213,6 +291,11 @@ def run(repo: str, base: str, manifest_path: str, approvals_file: str | None = N
                         path=path, line=lineno, evidence=text.strip()[:120])
 
         text = fp.read_text(encoding="utf-8", errors="replace")
+        for lineno, evidence in _queries_in_loops(path, text, added_nos):
+            res.add("ROB-008", BLOCK, f"{path}:{lineno} adds a repository or query call inside a loop",
+                    path=path, line=lineno, evidence=evidence,
+                    remediation="load the rows once before the loop, or a person approves this call with "
+                                "adlc approval add --rule ROB-008 --target <file>:<line>")
         blocks = _java_catches(text) if path.endswith((".java", ".kt", ".js", ".ts", ".tsx")) else []
         if path.endswith(".py"):
             blocks = _py_excepts(text)

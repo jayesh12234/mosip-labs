@@ -636,7 +636,8 @@ def run(repo: str, module: str, out: str | None = None, force: bool = False, bas
         "stack": {"maven_parent": facts["maven"]["parent"], "node_projects": [n["path"] for n in facts["node"]],
                   "ui_test_projects": facts["ui_test_projects"], "api_test": bool(a),
                   "system_test_projects": [r["path"] for r in facts["system_test_projects"]]},
-        "roles": roles}, sort_keys=False)
+        "roles": roles,
+        "approvers": {action: [] for action in ("commit_pr", "push", "pull_request", "design_approval")}}, sort_keys=False)
     files[".adlc/README.md"] = (
         f"# {module}: ADLC Framework context\n\n"
         "Read by the ADLC Framework agents (https://github.com/mosip/mosip-labs/tree/develop/adlc) before they work on this "

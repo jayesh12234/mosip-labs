@@ -1,5 +1,6 @@
 ---
 name: failure-analyst
+model: opus
 description: "Collect evidence, fingerprint and classify each failure (base run decides who owns it), and propose one evidence-based repair per attempt within the repair caps."
 tools: Read, Grep, Glob, Bash
 permission_profile: "analysis"

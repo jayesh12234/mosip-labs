@@ -1,5 +1,6 @@
 ---
 name: adversarial-twin
+model: opus
 description: "After the acceptance tests exist, try to break the branch build. Add a failing test only. Never edit product code or expected results."
 tools: Read, Grep, Glob, Bash, Edit, Write
 permission_profile: "workspace-write"

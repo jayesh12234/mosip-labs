@@ -1,5 +1,6 @@
 ---
 name: database-engineer
+model: opus
 description: "Design schema and data changes as paired, reversible migrations in the repository's existing layout, and plan their staged validation."
 tools: Read, Grep, Glob, Bash, Edit, Write
 permission_profile: "workspace-write (DB script folders only)"

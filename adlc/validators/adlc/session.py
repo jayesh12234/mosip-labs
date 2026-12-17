@@ -69,7 +69,8 @@ def task_brief(manifest_path: Path) -> str:
     if not last.startswith("wait:"):
         last = ""                         # I75: an old wait mark, closed by a later step, is not why the task waits
     from . import models
-    bits = [f"State {state}.", f"Model tier {models.for_state(state, doc.get('risk_tier') or '')}."]
+    model = models.model_for(state, doc.get("risk_tier") or "", root=models.module_root(manifest_path))
+    bits = [f"State {state}.", f"Model for {state}: {model}."]
     bits.append("Gates not passing: " + (", ".join(pending[:8]) if pending else "none") + ".")
     if last:
         bits.append(f"Last wait mark: {last}.")

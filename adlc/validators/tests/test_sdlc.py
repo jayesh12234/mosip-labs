@@ -591,9 +591,25 @@ def test_production_deploy_is_refused(tmp_path):
             release={"environment": "prod", "environment_class": "production", "rollback_plan_ref": "r.md"})
     assert manifest.transition(write(tmp_path, d), "AUTHORIZED_DEPLOYMENT").status == "FAIL"
     d["release"].update(environment="released", environment_class="non-production")
+    assert "RLB-001" in ids(manifest.transition(write(tmp_path, d, "plan.json"), "AUTHORIZED_DEPLOYMENT"))
+    (tmp_path / "packets").mkdir()
+    plan = tmp_path / "packets" / "rollback.md"
+    plan.write_text("environment released\nrollback: redeploy the previous image\n", encoding="utf-8")
+    d["release"]["rollback_plan_ref"] = "packets/rollback.md"
+    assert "RLB-001" in ids(manifest.transition(write(tmp_path, d, "words.json"), "AUTHORIZED_DEPLOYMENT"))
+    plan.write_text("environment released\nrollback: redeploy the previous image\nprevious: service:1.2.3\n", encoding="utf-8")
     assert manifest.transition(write(tmp_path, d), "AUTHORIZED_DEPLOYMENT").status == "PASS"
     d["release"]["rollback_plan_ref"] = ""
     assert manifest.transition(write(tmp_path, d), "AUTHORIZED_DEPLOYMENT").status == "FAIL"
+    d.update(current_state="POST_DEPLOYMENT_VALIDATION",
+             gates=[{"gate": "release_readiness", "status": "PASS"}, {"gate": "post_deployment", "status": "PASS"}])
+    smoke = write(tmp_path, d, "smoke.json")
+    assert "PDT-001" in ids(manifest.transition(smoke, "KNOWLEDGE_UPDATE"))
+    rec = {"command": "smoke", "cwd": "qa", "exit_code": 0, "started_at": "t", "commit": "abc",
+           "worktree_digest": "d", "log": "evidence/post-deploy.log"}
+    (tmp_path / "evidence").mkdir()
+    (tmp_path / "evidence" / "post-deploy.json").write_text(json.dumps(rec), encoding="utf-8")
+    assert "PDT-001" not in ids(manifest.transition(smoke, "KNOWLEDGE_UPDATE"))
 
 
 # --- change scope -----------------------------------------------------------------------------------
@@ -1922,6 +1938,40 @@ def test_robustness_ignores_code_only_moved_by_git_mv(svc, tmp_path):
     assert "ROB-002" in ids(robustness.run(str(svc), base, write(tmp_path, d)))
 
 
+def test_query_inside_a_loop_blocks(svc, tmp_path):
+    (svc / "src/main/java/x/Svc.java").write_text(
+        "class Svc { void f(List<String> ids) {\n"
+        "  for (String id : ids) { userRepository.findById(id); }\n"
+        "} }\n", encoding="utf-8")
+    found = ids(robustness.run(str(svc), "HEAD", write(tmp_path, doc(implementation={"robustness": ROB}))))
+    assert "ROB-008" in found
+
+
+def test_query_before_a_loop_is_not_a_loop_call(svc, tmp_path):
+    (svc / "src/main/java/x/Svc.java").write_text(
+        "class Svc { void f(List<String> ids) {\n"
+        "  List<User> rows = userRepository.findAll();\n"
+        "  for (User row : rows) { use(row); }\n"
+        "} }\n", encoding="utf-8")
+    found = ids(robustness.run(str(svc), "HEAD", write(tmp_path, doc(implementation={"robustness": ROB}))))
+    assert "ROB-008" not in found
+
+
+def test_performance_limit_needs_a_passing_test(tmp_path):
+    ac = {"id": "AC-9", "nfr": True, "text": "the lookup returns within 200 ms",
+          "code_refs": ["src/main/java/x/Svc.java"], "test_ids": ["x.SvcTest#withinBudget"]}
+    d = doc(requirements={"source_refs": ["MOSIP-1"], "acceptance_criteria": [ac], "open_ambiguities": 0},
+            test_results={"x.SvcTest#withinBudget": "FAIL"})
+    assert "TRC-011" in ids(traceability.run(write(tmp_path, d)))
+    d["test_results"]["x.SvcTest#withinBudget"] = "PASS"
+    assert "TRC-011" not in ids(traceability.run(write(tmp_path, d)))
+    plain = {"id": "AC-8", "nfr": True, "text": "audit rows are kept for 90 days", "test_ids": ["x.SvcTest#audit"]}
+    d["requirements"]["acceptance_criteria"] = [plain]
+    d["test_results"] = {"x.SvcTest#audit": "PASS"}
+    found = [(f.rule_id, f.severity) for f in traceability.run(write(tmp_path, d)).findings]
+    assert ("TRC-002", "WARN") in found and "TRC-011" not in {r for r, _ in found}
+
+
 def test_robustness_record_required_before_review(svc, tmp_path):
     res = robustness.run(str(svc), "HEAD", write(tmp_path, doc()))
     assert "ROB-006" in ids(res)
@@ -1960,6 +2010,14 @@ def test_requirement_clarity_blocks_vague_ac_and_open_questions(tmp_path):
     d = doc(requirements={"story_keys": ["MOSIP-1"], "acceptance_criteria": [vague], "open_ambiguities": 2})
     found = ids(requirement_clarity.run(write(tmp_path, d)))
     assert {"REQ-002", "REQ-003"} <= found
+
+
+def test_a_stated_speed_limit_is_an_nfr(tmp_path):
+    ac = {"id": "AC-1", "text": "WHEN a lookup runs THE SYSTEM SHALL respond within 200 ms"}
+    d = doc(requirements={"source_refs": ["MOSIP-1"], "acceptance_criteria": [ac], "open_ambiguities": 0})
+    assert "REQ-008" in ids(requirement_clarity.run(write(tmp_path, d)))
+    ac["nfr"] = True
+    assert "REQ-008" not in ids(requirement_clarity.run(write(tmp_path, d, "nfr.json")))
 
 
 def test_requirement_clarity_skips_non_story_types(tmp_path):
@@ -2042,6 +2100,8 @@ def test_branch_env_refuses_released_as_branch(tmp_path):
     d["test_plan"] = {"environment": "https://api-internal.released/v1", "environment_kind": "local-stack"}
     assert "BEV-004" in ids(branch_env.run(write(tmp_path, d, "released-as-branch.json")))
     d["test_plan"] = {"environment": "local docker-compose", "environment_kind": "local-stack"}
+    assert "BEV-006" in ids(branch_env.run(write(tmp_path, d, "prose.json")))
+    d["test_plan"] = {"environment": "http://127.0.0.1:8080/health", "environment_kind": "local-stack"}
     assert branch_env.run(write(tmp_path, d, "env-ok.json")).status == "PASS"
 
 

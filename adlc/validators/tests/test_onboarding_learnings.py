@@ -7,6 +7,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import yaml
+
 from adlc import discover, evidence, onboarding, records, task, usage, version
 
 HUMAN = {"approver": "mohan", "approver_type": "human", "reason": "r", "scope": "s", "timestamp": "2026-11-19T00:00:00Z"}
@@ -189,6 +191,12 @@ def test_4_onboarding_gates(tmp_path):
     (tdir / "evidence").mkdir()
     (tdir / "evidence" / "baseline-build.json").write_text(json.dumps({"exit_code": 0, "duration_s": 91}))
     assert onboarding.baseline_gate(str(m)).status == "PASS"
+    assert "ONB-008" in ids(onboarding.baseline_gate(str(m)))
+    drafted = r / ".adlc-work" / "onboarding" / ".adlc" / "module.yaml"
+    named = yaml.safe_load(drafted.read_text(encoding="utf-8"))
+    named["approvers"] = {action: ["mohan"] for action in ("commit_pr", "push", "pull_request", "design_approval")}
+    drafted.write_text(yaml.safe_dump(named), encoding="utf-8")
+    assert "ONB-008" not in ids(onboarding.baseline_gate(str(m)))
     (tdir / "evidence" / "build-jdk21.json").write_text(json.dumps({"exit_code": 1, "stopped": "--stall: log idle"}))
     assert "ONB-006" in {f.rule_id for f in onboarding.baseline_gate(str(m)).findings if f.severity == "BLOCK"}
 

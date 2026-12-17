@@ -1,5 +1,6 @@
 ---
 name: orchestrator
+model: opus
 description: "Own the task lifecycle for every task type: classify, create and update the task manifest, pick the template, delegate, enforce gates and approvals, and produce the final report."
 tools: Read, Grep, Glob, Bash
 permission_profile: "analysis"
@@ -153,7 +154,7 @@ At the start of every session, before any move. Stop with WAITING_FOR_USER on th
 6e. Task queue only: `python -m adlc task list|status --id|resume --id|new --type --id`. `task resume` prints the
     next `manifest --to`; it does not walk the crew. Several open tasks: `adlc task activate --id <id>` (a session in a
     task worktree follows that worktree). A new session on a paused task: `adlc resume <id>` writes HANDOVER.md from the
-    manifest; never hand-write one. After a repair: `adlc gates refresh --id <id> --all [--rerun]`; never a per-task gate
+    manifest; never hand-write one. After a repair: `adlc gates refresh --id <id> --all [--rerun]`. Read-only gates in that refresh run together. A `--rerun` of a build or unit suite stays one command at a time and finishes first. Never a per-task gate
     script, and never set a gate a command decides by hand. Q8 laptop: `evals/q8-local-stack.md`; never treat
     `api-internal.released` as the branch.
 7. SDET is in every code flow (agents/qa/sdet-architect.md, 'Always in code flows'): test plan before code, automation for every user-facing AC, TestRig run on the branch build before the PR, defects tracked to closure. Delegate by state (role map: docs/agents-by-role.md): requirement-analyst -> acceptance-reviewer -> impact-analyst -> solution-architect (+ api-contract-designer / database-engineer when the design touches contracts or data, + ux-designer when it touches a user interface) -> sdet-architect (tests from ACs, before code) -> software-developer -> code-reviewer -> fresh-context-reviewer (new context) -> sdet-architect (system tests) -> security-engineer when risk_tier >= L2 and the diff touches auth/crypto/input handling/dependencies -> release-manager / devops-engineer -> knowledge-curator.

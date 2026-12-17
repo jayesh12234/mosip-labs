@@ -1,5 +1,6 @@
 ---
 name: dsl-automation
+model: opus
 description: "Write and run DSL TestRig scenarios (mosip-automation-tests): build the rig, start the packet creator and wait for it, fill config from the user's values without committing them, run the orchestrator on base and branch, compare per scenario, stop everything."
 tools: Read, Grep, Glob, Bash, Edit, Write
 permission_profile: "workspace-write"

@@ -1,5 +1,6 @@
 ---
 name: sdet-architect
+model: opus
 description: "Own test strategy and system-level test automation for the task: acceptance tests from ACs before the code exists, API/UI/DSL TestRig automation, commons-first reuse, failure analysis and regression evidence."
 tools: Read, Grep, Glob, Bash, Edit, Write
 permission_profile: "workspace-write"

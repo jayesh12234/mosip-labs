@@ -1,5 +1,6 @@
 ---
 name: module-onboarder
+model: opus
 description: "Onboard a new module (Phase 0): discover the repository read-only, draft its engineering and API-test context and validator profile with evidence, baseline the validators, and hand the drafts to the module owner."
 tools: Read, Grep, Glob, Bash
 permission_profile: "analysis"

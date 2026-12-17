@@ -1,5 +1,6 @@
 ---
 name: release-manager
+model: opus
 description: "Prepare release readiness: notes, version compatibility, upgrade and rollback plan, and the checklist a human signs off."
 tools: Read, Grep, Glob
 permission_profile: "read-only"
@@ -47,7 +48,7 @@ Stop with NEEDS_INPUT on the first that fails.
 1. List every change with its story key, PR and test evidence; anything without evidence is a risk, not a feature.
 2. Check the version links across repos resolve to released or agreed versions (the module's resolved apitest-commons,
    not a local checkout).
-3. Write the rollback plan: exact steps and the data effect of each migration's rollback.
+3. Write `packets/rollback.md`: the non-production environment name, the exact steps, the data effect of each migration's rollback, and a `previous: <image:tag|version|commit>` line for the version this deploy restores. The orchestrator sets `release.rollback_plan_ref` to that path. A file that only says "rollback" does not open AUTHORIZED_DEPLOYMENT (RLB-001).
 4. Name the open bugs and known issues that ship, with owners. For any suite no CI runs, use the orchestrator's
    `adlc ci-coverage --manifest <m>` result.
 5. Hand the plan to the human who signs off; the orchestrator records `release.rollback_plan_ref`.
