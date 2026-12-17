@@ -1,34 +1,16 @@
 const db = require("../db/dbPool");
 const { EXCLUDED_GITHUB_LOGINS } = require("../config/excludedGitHubLogins");
+const { getCustomDateRange, getPresetDateRange } = require("../utils/dateRange");
+const { userHasOrgRepoActivitySql } = require("../utils/userRoleSql");
 
 const DEFAULT_LIMIT = 20;
 
-function getDateRanges(period) {
-  const periods = {
-    daily: 1,
-    weekly: 7,
-    monthly: 30,
-    yearly: 365,
-  };
-
-  const days = periods[period];
-  if (!days) {
-    throw new Error("Invalid period");
+function getDateRanges(period, startDate, endDate) {
+  if (period === "custom") {
+    return getCustomDateRange(startDate, endDate);
   }
 
-  const end = new Date();
-  end.setUTCHours(23, 59, 59, 999);
-
-  const start = new Date(end);
-  start.setUTCDate(end.getUTCDate() - (days - 1));
-  start.setUTCHours(0, 0, 0, 0);
-
-  const prevEnd = new Date(start.getTime() - 1);
-  const prevStart = new Date(prevEnd);
-  prevStart.setUTCDate(prevEnd.getUTCDate() - (days - 1));
-  prevStart.setUTCHours(0, 0, 0, 0);
-
-  return { start, end, prevStart, prevEnd };
+  return getPresetDateRange(period);
 }
 
 function diff(current, previous) {
@@ -80,14 +62,13 @@ async function fetchAssignments(orgId, role) {
     FROM github_users u
     JOIN user_details ud ON ud.user_id = u.id
     LEFT JOIN user_roles ur ON ur.id = ud.role_id
-    LEFT JOIN organizations o ON o.id = ud.organization_id
   `;
 
-  // Assignments explicitly tied to another organization are excluded; rows
-  // without an organization remain visible for every org.
+  // Show active users only in orgs where they have repo activity. Counts stay
+  // scoped by repo owner separately; assignment organization_id is metadata.
   const whereClauses = [
-    "(ud.active = true OR ud.role_id IS NOT NULL)",
-    "(ud.organization_id IS NULL OR LOWER(o.slug) = $1)",
+    "ud.active = true",
+    userHasOrgRepoActivitySql("u.id", "$1"),
   ];
 
   if (Array.isArray(EXCLUDED_GITHUB_LOGINS) && EXCLUDED_GITHUB_LOGINS.length > 0) {
@@ -114,6 +95,7 @@ async function fetchAssignmentActivityMap(orgId, role, start, end) {
       ud.id AS assignment_id,
       COUNT(*) FILTER (WHERE e.event_type = 'commit') AS commits,
       COUNT(*) FILTER (WHERE e.event_type = 'pr') AS prs,
+      COALESCE(SUM(e.files_changed) FILTER (WHERE e.event_type = 'pr'), 0) AS pr_files_changed,
       COUNT(*) FILTER (WHERE e.event_type = 'review') AS reviews,
       COUNT(*) FILTER (WHERE e.event_type = 'issue') AS issues
     FROM activity_events e
@@ -124,7 +106,7 @@ async function fetchAssignmentActivityMap(orgId, role, start, end) {
       AND (ud.active_to IS NULL OR e.created_at < ud.active_to)
     LEFT JOIN user_roles ur ON ur.id = ud.role_id
     WHERE LOWER(r.owner) = $1
-      AND (ud.active = true OR ud.role_id IS NOT NULL)
+      AND ud.active = true
   `;
 
   if (Array.isArray(EXCLUDED_GITHUB_LOGINS) && EXCLUDED_GITHUB_LOGINS.length > 0) {
@@ -148,6 +130,7 @@ async function fetchAssignmentActivityMap(orgId, role, start, end) {
     map[row.assignment_id] = {
       commits: Number(row.commits) || 0,
       prs: Number(row.prs) || 0,
+      pr_files_changed: Number(row.pr_files_changed) || 0,
       reviews: Number(row.reviews) || 0,
       issues: Number(row.issues) || 0,
     };
@@ -164,19 +147,21 @@ const getOrgUsers = async (
   role = null,
   search = null,
   sortBy = null,
-  sortOrder = "desc"
+  sortOrder = "desc",
+  startDate = null,
+  endDate = null
 ) => {
   page = Math.max(1, parseInt(page, 10) || 1);
   limit = Math.max(1, parseInt(limit, 10) || DEFAULT_LIMIT);
 
-  const { start, end, prevStart, prevEnd } = getDateRanges(period);
+  const { start, end, prevStart, prevEnd } = getDateRanges(period, startDate, endDate);
   const assignments = await fetchAssignments(orgId, role);
   const currentMap = await fetchAssignmentActivityMap(orgId, role, start, end);
   const previousMap = await fetchAssignmentActivityMap(orgId, role, prevStart, prevEnd);
 
   const final = assignments.map((row) => {
-    const current = currentMap[row.assignment_id] || { commits: 0, prs: 0, reviews: 0, issues: 0 };
-    const previous = previousMap[row.assignment_id] || { commits: 0, prs: 0, reviews: 0, issues: 0 };
+    const current = currentMap[row.assignment_id] || { commits: 0, prs: 0, pr_files_changed: 0, reviews: 0, issues: 0 };
+    const previous = previousMap[row.assignment_id] || { commits: 0, prs: 0, pr_files_changed: 0, reviews: 0, issues: 0 };
 
     return {
       assignment_id: row.assignment_id,
@@ -189,6 +174,7 @@ const getOrgUsers = async (
       active_to: row.active_to,
       commits: current.commits,
       prs: current.prs,
+      pr_files_changed: current.pr_files_changed,
       reviews: current.reviews,
       issues: current.issues,
       diffCommits: diff(current.commits, previous.commits),

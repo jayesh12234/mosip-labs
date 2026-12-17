@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ADLC</title>
+<style>
+  :root {
+    --ink: #121c2e;
+    --navy: #014db0;
+    --navy-deep: #001441;
+    --muted: #5a6878;
+    --paper: #f6f8fb;
+    --card: #ffffff;
+    --line: #e3e9f0;
+    --sky: #01a2fd;
+    --orange: #f97707;
+    --gold: #b57400;
+    --block: #b57400;
+    --block-bg: #fff6eb;
+    --ok: #0097a7;
+    --warn: #b57400;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; color: var(--ink);
+    background: var(--paper) url("/brand/wave-light.jpg") center / cover fixed;
+    font: 15px/1.45 Arial, sans-serif;
+  }
+  header {
+    display: flex; justify-content: space-between; gap: 20px; align-items: center;
+    padding: 14px 20px; color: #fff;
+    background: var(--navy-deep) url("/brand/wave-dark.jpg") center / cover;
+    border-bottom: 4px solid var(--orange);
+  }
+  .brand { display: flex; align-items: center; gap: 16px; }
+  header img { height: 52px; mix-blend-mode: screen; }
+  header h1 { margin: 0; font-size: 22px; font-weight: 700; letter-spacing: 0.04em; }
+  header p { margin: 4px 0 0; color: #d6e4ff; max-width: 42rem; }
+  main { display: grid; grid-template-columns: 260px 1fr; min-height: calc(100vh - 72px); }
+  aside { border-right: 1px solid var(--line); padding: 12px; }
+  aside button.task {
+    display: block; width: 100%; text-align: left; margin: 0 0 8px;
+    padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+    background: var(--card); color: inherit; cursor: pointer;
+  }
+  aside button.task strong { display: block; }
+  aside button.task span { color: var(--muted); font-size: 13px; }
+  aside button.task.on { border-color: var(--navy); box-shadow: inset 3px 0 0 var(--orange); }
+  section { padding: 16px 20px 32px; }
+  h2 { font-size: 15px; margin: 18px 0 8px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .badge { padding: 2px 8px; border-radius: 999px; background: #eef4fc; color: var(--navy); font-size: 13px; }
+  article {
+    background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+    padding: 10px 12px; margin: 0 0 8px;
+  }
+  article.BLOCK { background: var(--block-bg); border-color: #ffd7a8; border-left: 4px solid var(--orange); }
+  article.WARN { border-color: #ead7b4; }
+  article .id { font-weight: 650; }
+  article .BLOCK .id, article.BLOCK .id { color: var(--block); }
+  article p { margin: 4px 0; }
+  article .fix { color: var(--muted); }
+  form, .apply { display: grid; gap: 8px; max-width: 40rem; }
+  label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+  input, select, textarea {
+    font: inherit; color: inherit; background: var(--card);
+    border: 1px solid var(--line); border-radius: 8px; padding: 8px;
+  }
+  textarea { min-height: 64px; }
+  button.go {
+    font: inherit; padding: 8px 14px; border-radius: 8px; border: 0;
+    background: var(--navy); color: #fff; cursor: pointer; width: fit-content;
+  }
+  #approve button.go { background: var(--orange); color: #fff; }
+  pre {
+    white-space: pre-wrap; background: var(--card); border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px 12px; margin: 0;
+  }
+  .msg { margin-top: 8px; }
+  .msg.PASS { color: var(--ok); }
+  .msg.FAIL { color: var(--block); }
+  @media (max-width: 800px) { main { grid-template-columns: 1fr; } aside { border-right: 0; border-bottom: 1px solid var(--line); } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <img src="/brand/mosip-lockup.png" alt="MOSIP">
+    <div>
+      <h1>ADLC</h1>
+      <p>Optional. Cursor and Claude keep the same flow if you never open this screen. It shows the task and records your answer. A gate passes only when its check passes.</p>
+    </div>
+  </div>
+</header>
+<main>
+  <aside>
+    <div class="row" style="margin-bottom:10px">
+      <button class="go" id="refresh" type="button">Refresh</button>
+    </div>
+    <div id="tasks"></div>
+  </aside>
+  <section id="work">
+    <p id="empty">No task yet. Create one with <code>adlc task new</code>, then refresh.</p>
+    <div id="detail" hidden>
+      <div class="row">
+        <h2 id="title" style="margin:0"></h2>
+        <span class="badge" id="state"></span>
+        <span class="badge" id="outcome"></span>
+      </div>
+      <h2>Next move</h2>
+      <form class="apply" id="apply">
+        <label>Move to
+          <select id="to" name="to"></select>
+        </label>
+        <label>Note, when this is not the default next move
+          <input id="note" name="note" autocomplete="off">
+        </label>
+        <button class="go" type="submit">Check and apply</button>
+        <div class="msg" id="apply-msg"></div>
+      </form>
+      <h2>Blocking</h2>
+      <div id="blocks"></div>
+      <h2>Your approval</h2>
+      <form id="approve">
+        <label>Your name
+          <input id="approver" name="approver" required autocomplete="name">
+        </label>
+        <label>Action
+          <select id="action" name="action"></select>
+        </label>
+        <label>Gate, for an exception
+          <input id="gate" name="gate" autocomplete="off">
+        </label>
+        <label>Scope
+          <input id="scope" name="scope" required autocomplete="off">
+        </label>
+        <label>Follow-up, for an exception
+          <input id="follow" name="follow" autocomplete="off">
+        </label>
+        <label>Reason
+          <textarea id="reason" name="reason" required></textarea>
+        </label>
+        <button class="go" type="submit">Record approval</button>
+        <div class="msg" id="approve-msg"></div>
+      </form>
+      <h2>Facts</h2>
+      <pre id="facts"></pre>
+      <h2>Handoff</h2>
+      <pre id="handoff"></pre>
+    </div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let current = "";
+let loadSeq = 0;
+
+function showMsg(el, res) {
+  el.className = "msg " + (res.status || "");
+  const lines = (res.findings || []).filter(f => f.severity === "BLOCK").map(f => f.rule_id + " " + f.message);
+  el.textContent = lines.length ? lines.join("\n") : (res.summary || res.status || "");
+}
+
+function blocks(findings, next) {
+  const box = $("blocks");
+  const rows = (findings || []).filter(f => f.severity === "BLOCK" && !f.approved_by);
+  const label = next || "the next move";
+  box.innerHTML = "";
+  const note = document.createElement("p");
+  note.textContent = "Blocking " + label + ". Check and apply still uses the move you select.";
+  box.appendChild(note);
+  if (!rows.length) {
+    const empty = document.createElement("article");
+    empty.textContent = "Nothing is blocking " + label + ".";
+    box.appendChild(empty);
+    return;
+  }
+  for (const f of rows) {
+    const card = document.createElement("article");
+    card.className = "BLOCK";
+    card.innerHTML = "<div class='id'></div><p class='text'></p><p class='fix'></p>";
+    card.querySelector(".id").textContent = f.rule_id;
+    card.querySelector(".text").textContent = f.message;
+    card.querySelector(".fix").textContent = f.remediation || "";
+    box.appendChild(card);
+  }
+}
+
+async function loadTasks() {
+  const data = await (await fetch("/api/tasks")).json();
+  const box = $("tasks");
+  box.innerHTML = "";
+  for (const task of data.tasks || []) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "task" + (task.id === current || (task.active && !current) ? " on" : "");
+    btn.innerHTML = "<strong></strong><span></span>";
+    btn.querySelector("strong").textContent = task.id;
+    btn.querySelector("span").textContent = task.type + " · " + task.state;
+    btn.onclick = () => openTask(task.id);
+    box.appendChild(btn);
+  }
+  if (!current) {
+    const active = (data.tasks || []).find(t => t.active) || (data.tasks || [])[0];
+    if (active) openTask(active.id);
+  }
+}
+
+async function openTask(id) {
+  const seq = ++loadSeq;
+  const data = await (await fetch("/api/task?id=" + encodeURIComponent(id))).json();
+  if (seq !== loadSeq) return;
+  current = id;
+  $("empty").hidden = true;
+  $("detail").hidden = false;
+  $("title").textContent = data.task_id + " · " + data.task_type;
+  $("state").textContent = data.state;
+  $("outcome").textContent = data.outcome;
+  const to = $("to");
+  to.innerHTML = "";
+  for (const move of data.moves || []) {
+    const opt = document.createElement("option");
+    opt.value = move;
+    opt.textContent = move;
+    if (move === data.next) opt.selected = true;
+    to.appendChild(opt);
+  }
+  const action = $("action");
+  if (!action.options.length) {
+    for (const name of data.actions || []) {
+      const opt = document.createElement("option");
+      opt.value = name;
+      opt.textContent = name;
+      action.appendChild(opt);
+    }
+  }
+  const findings = []
+    .concat((data.check && data.check.findings) || [])
+    .concat((data.status && data.status.findings) || []);
+  blocks(findings, data.next);
+  $("facts").textContent = data.facts || "";
+  $("handoff").textContent = data.handoff || "No handoff yet.";
+  document.querySelectorAll("button.task").forEach(btn => {
+    btn.classList.toggle("on", btn.querySelector("strong").textContent === id);
+  });
+}
+
+$("refresh").onclick = () => { current = ""; loadTasks(); };
+$("apply").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const res = await (await fetch("/api/apply", {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({id: current, to: $("to").value, note: $("note").value})
+  })).json();
+  showMsg($("apply-msg"), res);
+  openTask(current);
+};
+$("approve").onsubmit = async (ev) => {
+  ev.preventDefault();
+  const res = await (await fetch("/api/approve", {
+    method: "POST", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({
+      id: current, approver: $("approver").value, action: $("action").value,
+      gate: $("gate").value, scope: $("scope").value, reason: $("reason").value,
+      follow_up: $("follow").value
+    })
+  })).json();
+  showMsg($("approve-msg"), res);
+  openTask(current);
+};
+loadTasks();
+</script>
+</body>
+</html>

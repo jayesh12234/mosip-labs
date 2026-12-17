@@ -2,6 +2,7 @@ const dayjs = require('dayjs');
 const pool = require('../db/dbPool');
 const { isExcludedGitHubLogin } = require('../config/excludedGitHubLogins');
 const { userDetailsJoinSql } = require('../utils/userRoleSql');
+const { getCustomDateRange, getPresetDateRange } = require('../utils/dateRange');
 
 /* ------------------------------------------------
    Helper: Calculate % change
@@ -14,7 +15,7 @@ function percentChange(current, previous) {
 /* ------------------------------------------------
    MAIN SERVICE
 ------------------------------------------------ */
-async function getUserDetails(orgId, login, period, role = null) {
+async function getUserDetails(orgId, login, period, role = null, startDate, endDate) {
   if (isExcludedGitHubLogin(login)) {
     throw new Error('User not found');
   }
@@ -42,22 +43,27 @@ async function getUserDetails(orgId, login, period, role = null) {
   const userId = user.id;
 
   /* 2. Determine date ranges */
-  const periods = {
-    daily: 1,
-    weekly: 7,
-    monthly: 30,
-    yearly: 365,
-  };
+  let start;
+  let end;
+  let prevStart;
+  let prevEnd;
+  let days;
 
-  const days = periods[period];
-  if (!days) {
-    throw new Error('Invalid period');
+  if (period === 'custom') {
+    const range = getCustomDateRange(startDate, endDate);
+    start = dayjs(range.start);
+    end = dayjs(range.end);
+    prevStart = dayjs(range.prevStart);
+    prevEnd = dayjs(range.prevEnd);
+    days = range.days;
+  } else {
+    const range = getPresetDateRange(period);
+    days = range.days;
+    end = dayjs(range.end);
+    start = dayjs(range.start);
+    prevEnd = dayjs(range.prevEnd);
+    prevStart = dayjs(range.prevStart);
   }
-
-  const end = dayjs().endOf('day');
-  const start = end.subtract(days - 1, 'day').startOf('day');
-  const prevEnd = start.subtract(1, 'millisecond');
-  const prevStart = prevEnd.subtract(days - 1, 'day').startOf('day');
 
   const orgOwner = String(orgId).toLowerCase();
 
@@ -67,6 +73,7 @@ async function getUserDetails(orgId, login, period, role = null) {
       DATE(e.created_at) as date,
       COUNT(*) FILTER (WHERE e.event_type = 'commit') AS commits,
       COUNT(*) FILTER (WHERE e.event_type = 'pr') AS prs,
+      COALESCE(SUM(e.files_changed) FILTER (WHERE e.event_type = 'pr'), 0) AS pr_files_changed,
       COUNT(*) FILTER (WHERE e.event_type = 'review') AS reviews,
       COUNT(*) FILTER (WHERE e.event_type = 'issue') AS issues
     FROM activity_events e
@@ -74,7 +81,7 @@ async function getUserDetails(orgId, login, period, role = null) {
     JOIN repos r ON r.github_repo_id = e.repo_id
   `;
 
-  const dailyParams = [userId, start.toDate(), end.toDate(), orgOwner];
+  const dailyParams = [userId, start.toDate().toISOString(), end.toDate().toISOString(), orgOwner];
 
   dailyQuery += userDetailsJoinSql(role ? '$5' : null);
 
@@ -107,11 +114,12 @@ async function getUserDetails(orgId, login, period, role = null) {
   });
 
   const dailyActivity = dateRange.map(date => {
-    const row = dailyMap[date] || { commits: 0, prs: 0, reviews: 0, issues: 0 };
+    const row = dailyMap[date] || { commits: 0, prs: 0, pr_files_changed: 0, reviews: 0, issues: 0 };
     return {
       date,
       commits: Number(row.commits) || 0,
       prs: Number(row.prs) || 0,
+      pr_files_changed: Number(row.pr_files_changed) || 0,
       reviews: Number(row.reviews) || 0,
       issues: Number(row.issues) || 0,
       total: (Number(row.commits) || 0) + (Number(row.prs) || 0) + (Number(row.reviews) || 0) + (Number(row.issues) || 0),
@@ -125,7 +133,7 @@ async function getUserDetails(orgId, login, period, role = null) {
   const totalIssues = dailyActivity.reduce((a, b) => a + b.issues, 0);
 
   /* 6. Fetch previous period totals */
-  const prevParams = [userId, prevStart.toDate(), prevEnd.toDate(), orgOwner];
+  const prevParams = [userId, prevStart.toDate().toISOString(), prevEnd.toDate().toISOString(), orgOwner];
   if (role) {
     prevParams.push(role);
   }

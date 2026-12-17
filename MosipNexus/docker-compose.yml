@@ -1,15 +1,33 @@
+# Full stack: Server (postgres + API + MCP) + UI (React/nginx)
+#
+# Architecture: docs/ARCHITECTURE.md
+# API map:      docs/API_REFERENCE.md
+# Env vars:     Server/docs/ENVIRONMENT.md
+#
+#   copy Server\.env.example Server\.env
+#   copy UI\.env.example UI\.env
+#   docker compose up --build
+#
+# Services:
+#   postgres   — pgvector/pg16, init from Server/k8s/postgres-init.sql
+#   nexus-api  — FastAPI (entrypoint runs Alembic then uvicorn); host :8010
+#   nexus-mcp  — FastMCP SSE on :8002
+#   nexus-ui   — nginx + React SPA on :8501; proxies /api → nexus-api:8000
+#
+# Server-only:  docker compose -f Server/docker-compose.yml --env-file Server/.env up --build
+# UI-only:      docker compose -f UI/docker-compose.yml --env-file UI/.env up --build
+
 services:
 
-  # ── PostgreSQL with pgvector ────────────────────────────────────────────────
   postgres:
     image: pgvector/pgvector:pg16
     environment:
       POSTGRES_DB: mosipnexus
       POSTGRES_USER: mosip
-      POSTGRES_PASSWORD: mosip            # change before going to production
+      POSTGRES_PASSWORD: mosip
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./k8s/postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./Server/k8s/postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     ports:
       - "5432:5432"
     healthcheck:
@@ -18,9 +36,11 @@ services:
       timeout: 5s
       retries: 5
 
-  # ── FastAPI backend ─────────────────────────────────────────────────────────
   nexus-api:
-    build: .
+    build:
+      context: ./Server
+      dockerfile: Dockerfile
+    image: nexus-server:latest
     command:
       - uv
       - run
@@ -30,34 +50,57 @@ services:
       - "0.0.0.0"
       - --port
       - "8000"
-      - --reload                          # remove --reload in production
-    env_file: .env
+      - --workers
+      - "${UVICORN_WORKERS:-1}"
+      - --limit-concurrency
+      - "${UVICORN_LIMIT_CONCURRENCY:-64}"
+    env_file:
+      - path: ./Server/.env
+        required: false
     environment:
       PG_CONNECTION: "postgresql+psycopg://mosip:mosip@postgres:5432/mosipnexus"
-      PYTHONPATH: /app/MosipNexus
+      PYTHONPATH: /app/MosipNexus/Server
+      PG_POOL_SIZE: "${PG_POOL_SIZE:-10}"
+      PG_MAX_OVERFLOW: "${PG_MAX_OVERFLOW:-20}"
+      MAX_CONCURRENT_CHATS: "${MAX_CONCURRENT_CHATS:-32}"
+      RETRIEVAL_PARALLELISM: "${RETRIEVAL_PARALLELISM:-4}"
     volumes:
-      - ./data:/app/MosipNexus/data
+      - ./Server/data:/app/MosipNexus/Server/data
     ports:
       - "8010:8000"
     depends_on:
       postgres:
         condition: service_healthy
 
-  # ── Streamlit UI ────────────────────────────────────────────────────────────
-  nexus-ui:
-    build: .
+  nexus-mcp:
+    build:
+      context: ./Server
+      dockerfile: Dockerfile
+    image: nexus-server:latest
     command:
       - uv
       - run
-      - streamlit
-      - run
-      - app/app.py
-      - --server.port=8501
-      - --server.address=0.0.0.0
-    env_file: .env
+      - python
+      - mcp_server/server.py
+    env_file:
+      - path: ./Server/.env
+        required: false
     environment:
       PG_CONNECTION: "postgresql+psycopg://mosip:mosip@postgres:5432/mosipnexus"
-      PYTHONPATH: /app/MosipNexus
+      PYTHONPATH: /app/MosipNexus/Server
+      MCP_PORT: "8002"
+      MCP_TRANSPORT: "sse"
+    ports:
+      - "8002:8002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  nexus-ui:
+    build:
+      context: ./UI
+      dockerfile: Dockerfile
+    image: nexus-ui:latest
     ports:
       - "8501:8501"
     depends_on:

@@ -1,0 +1,16 @@
+task_type: dependency-upgrade
+risk_tier: L2
+summary: Inventory -> compatibility and CVE analysis -> upgrade -> build/tests -> vulnerability check -> regression -> PR
+path: [S0_BOOTSTRAP_CHECK, INTAKE, INPUT_VALIDATION, IMPACT_ANALYSIS, DESIGN, IMPLEMENTATION_PLAN, GITHUB_PLANNING,
+       REPO_READY, IMPLEMENTATION, DETERMINISTIC_VALIDATION, UNIT_INTEGRATION_TEST, IMPLEMENTATION_REVIEW,
+       FRESH_CONTEXT_REVIEW, SYSTEM_TEST_EXECUTION, FAILURE_TRIAGE, QUALITY_GATE, COMMIT_PR, PR_CLOSEOUT,
+       KNOWLEDGE_UPDATE, FINAL_REPORT, DONE]
+required_gates: [design_readiness, build, unit_tests, deterministic_validation, coding_standards, robustness, test_integrity, dependency_security, full_regression, secrets, change_scope, system_tests, branch_environment, defect_reports, token_budget]
+notes: Impact analysis reads the RESOLVED version sources (mvn dependency:tree plus the sources jar), not a local checkout of another version (PILOT-001 lesson KI-PR-009).
+no_silent_na: [system_tests, full_regression]      # SDET always runs them; skipping needs an attributed exception (MAN-015)
+entry_guards:
+  IMPLEMENTATION:
+    - {path: test_plan.environment, ne: ""}   # where SDET runs system tests on the branch build
+  IMPLEMENTATION_REVIEW:
+    - {gate: coding_standards, eq: PASS}
+    - {gate: robustness, eq: PASS}

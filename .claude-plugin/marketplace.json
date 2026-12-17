@@ -1,0 +1,17 @@
+{
+  "name": "mosip-labs",
+  "owner": {
+    "name": "MOSIP",
+    "url": "https://github.com/mosip"
+  },
+  "metadata": {
+    "description": "MOSIP labs plugins. Install ADLC Framework from this catalog."
+  },
+  "plugins": [
+    {
+      "name": "adlc",
+      "source": "./adlc",
+      "description": "Gated, evidence-first AI engineering workflow for MOSIP."
+    }
+  ]
+}

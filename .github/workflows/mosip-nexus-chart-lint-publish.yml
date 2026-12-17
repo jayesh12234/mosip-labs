@@ -1,0 +1,72 @@
+name: MosipNexus — Validate / Publish helm charts
+
+on:
+  release:
+    types: [published]
+  pull_request:
+    types: [opened, reopened, synchronize]
+    paths:
+      - 'MosipNexus/helm/**'
+  workflow_dispatch:
+    inputs:
+      IGNORE_CHARTS:
+        description: 'Provide list of charts to be ignored separated by pipe(|)'
+        required: false
+        default: '""'
+        type: string
+      CHART_PUBLISH:
+        description: 'Chart publishing to gh-pages branch (YES/NO)'
+        required: false
+        default: 'NO'
+        type: string
+      INCLUDE_ALL_CHARTS:
+        description: 'Include all charts for Linting/Publishing (YES/NO)'
+        required: false
+        default: 'NO'
+        type: string
+  push:
+    branches:
+      - '!release-branch'
+      - master
+      - develop
+    paths:
+      - 'MosipNexus/helm/**'
+
+jobs:
+  # MosipNexus/helm/ contains both nexus-server and nexus-ui as chart
+  # subfolders (mirrors github-activity-tracker/helm/{gh-tracker-ui,gh-tracker-service})
+  # so one CHARTS_DIR covers both.
+  chart-lint-publish:
+    permissions:
+      contents: read
+    uses: mosip/kattu/.github/workflows/chart-lint-publish.yml@4e9370bc8edcdada050ccac663a9c751af7ec0aa
+    with:
+      CHARTS_DIR: ./MosipNexus/helm
+      CHARTS_URL: https://mosip.github.io/mosip-helm
+      REPOSITORY: mosip-helm
+      BRANCH: gh-pages
+      # Always YES on push/release: kattu's changed-chart detection greps changed file
+      # paths for a "/charts/" path segment to build an ignore-list, but this dir is
+      # "helm/", not "charts/" — that regex never matches, so CHARTS_MODIFIED comes
+      # back empty and BOTH charts land in the ignore list ("CHARTS list is empty;
+      # SKIPPING OPERATION" — silently skips lint AND publish, every run). We only
+      # have two small charts here, so always processing both is fine.
+      INCLUDE_ALL_CHARTS: "${{ inputs.INCLUDE_ALL_CHARTS || 'YES' }}"
+      # NEVER pass an empty string here: mosip/helm-gh-pages's entrypoint.sh runs
+      # `grep -Evwc ${IGNORE_CHARTS}` unquoted — an empty value drops the pattern
+      # argument entirely, grep fails, and its `|| true` swallows that failure in a
+      # way that makes every chart register as "found in ignore chart list" (i.e.
+      # ALL charts silently skipped, unconditionally). '""' is the convention used
+      # elsewhere in MOSIP's own repos for this same reusable workflow: a non-empty,
+      # 2-character literal that can never match a real chart directory name, so
+      # `grep -Evw` still resolves "not in the ignore list" for every real chart.
+      IGNORE_CHARTS: "${{ inputs.IGNORE_CHARTS || '\"\"' }}"
+      # pull_request runs are always lint-only — never publish credentials to a PR build.
+      CHART_PUBLISH: "${{ github.event_name == 'pull_request' && 'NO' || (inputs.CHART_PUBLISH || 'YES') }}"
+      LINTING_CHART_SCHEMA_YAML_URL: "https://raw.githubusercontent.com/mosip/kattu/4e9370bc8edcdada050ccac663a9c751af7ec0aa/.github/helm-lint-configs/chart-schema.yaml"
+      LINTING_LINTCONF_YAML_URL: "https://raw.githubusercontent.com/mosip/kattu/4e9370bc8edcdada050ccac663a9c751af7ec0aa/.github/helm-lint-configs/lintconf.yaml"
+      LINTING_CHART_TESTING_CONFIG_YAML_URL: "https://raw.githubusercontent.com/mosip/kattu/4e9370bc8edcdada050ccac663a9c751af7ec0aa/.github/helm-lint-configs/chart-testing-config.yaml"
+      LINTING_HEALTH_CHECK_SCHEMA_YAML_URL: "https://raw.githubusercontent.com/mosip/kattu/4e9370bc8edcdada050ccac663a9c751af7ec0aa/.github/helm-lint-configs/health-check-schema.yaml"
+    secrets:
+      TOKEN: ${{ secrets.ACTION_PAT }}
+      SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK }}

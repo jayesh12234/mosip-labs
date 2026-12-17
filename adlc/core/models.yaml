@@ -1,0 +1,77 @@
+# Default model for every state. A pack may replace the names.
+# Every state starts at top. Before a run, set a different model per state in the module's
+# .adlc/models.yaml (`adlc models set --state IMPLEMENTATION --model sonnet`).
+# A value of top, mid, or small uses `recommend`. Any other value is the model id itself.
+# Cursor has one model per chat: `adlc status` names the model, and the person switches at the state boundary.
+# Risk L3 and L4 escalate a state that the user has not set.
+tiers:
+  top: top
+  mid: mid
+  small: small
+recommend:
+  top: opus
+  mid: sonnet
+  small: haiku
+default: top
+risk:
+  L3: top
+  L4: top
+agents:
+  impact-analyst: top
+  solution-architect: top
+  api-contract-designer: top
+  code-reviewer: top
+  fresh-context-reviewer: top
+  security-engineer: top
+  adversarial-twin: top
+  requirement-analyst: top
+  acceptance-reviewer: top
+  release-manager: top
+  software-developer: top
+  database-engineer: top
+  ux-designer: top
+  orchestrator: top
+  sdet-architect: top
+  testcase-designer: top
+  testcase-reviewer: top
+  api-automation: top
+  ui-automation: top
+  dsl-automation: top
+  failure-analyst: top
+  devops-engineer: top
+  sre-analyst: top
+  module-onboarder: top
+  defect-analyst: top
+  knowledge-curator: top
+states:
+  S0_BOOTSTRAP_CHECK: top
+  INTAKE: top
+  INPUT_VALIDATION: top
+  REQUIREMENT_ANALYSIS: top
+  ACCEPTANCE_REVIEW: top
+  IMPACT_ANALYSIS: top
+  DESIGN: top
+  TESTCASE_DESIGN: top
+  TESTCASE_REVIEW: top
+  IMPLEMENTATION_PLAN: top
+  GITHUB_PLANNING: top
+  REPO_READY: top
+  IMPLEMENTATION: top
+  DETERMINISTIC_VALIDATION: top
+  UNIT_INTEGRATION_TEST: top
+  IMPLEMENTATION_REVIEW: top
+  FRESH_CONTEXT_REVIEW: top
+  SYSTEM_TEST_EXECUTION: top
+  FAILURE_TRIAGE: top
+  QUALITY_GATE: top
+  COMMIT_PR: top
+  PR_CLOSEOUT: top
+  RELEASE_READINESS: top
+  AUTHORIZED_DEPLOYMENT: top
+  POST_DEPLOYMENT_VALIDATION: top
+  KNOWLEDGE_UPDATE: top
+  FINAL_REPORT: top
+  DONE: top
+  WAITING_FOR_USER: top
+  S_ESCALATE: top
+  BLOCKED: top
