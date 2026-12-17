@@ -154,6 +154,8 @@ def test_module_templates_are_portable():
     commands = [h["command"] for group in hooks.values() for h in group]
     assert commands and all(c.startswith("python .cursor/adlc.py hook ") for c in commands)
     assert all(h.get("failClosed") for h in hooks["beforeShellExecution"] + hooks["preToolUse"])
+    shell = [h for h in hooks["preToolUse"] if h.get("matcher") == "Shell"]
+    assert shell == [{"command": "python .cursor/adlc.py hook shell", "matcher": "Shell", "failClosed": True}]
     rule = (TPL / "adlc.mdc").read_text(encoding="utf-8")
     assert "alwaysApply: true" in rule and "{{CORE}}" not in rule and ":/" not in rule
     boot = (TPL / "adlc.py").read_text(encoding="utf-8")

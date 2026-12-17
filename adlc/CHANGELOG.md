@@ -9,6 +9,14 @@ because Claude Code updates an installed plugin only when that version changes. 
   changed for them.
 - **MAJOR**: a change that can break a task in progress (state machine, manifest schema). Finish or restart open tasks.
 
+## 1.6.1
+
+PATCH. A Cursor reviewer subagent can record `design_readiness`, `plan_readiness` and `testcase_readiness`.
+
+- **B169: the Cursor hook puts the subagent mark on the command.** `python -m adlc review record --review design_readiness` failed REC-003. The rewrite that sets `ADLC_SUBAGENT` and `ADLC_REVIEWER` ran only for Claude Code (`updatedInput` on Bash or PowerShell). Cursor's `beforeShellExecution` hook cannot change the command. `preToolUse` on `Shell` can, through `updated_input`. A Task subagent's hook input carries `parent_agent_id` (the parent session) and `conversation_id` (this subagent), not Claude's `agent_id`. An allowed `adlc` command from that subagent is now prefixed so the command's own process sees the mark. The reviewer id is `conversation_id`. The main session is never marked, and GRD-017 still refuses a main-session command that sets the variables. On Windows the prefix is PowerShell (`$env:ADLC_SUBAGENT`); elsewhere it is `export`.
+- Cursor hook config (`adapters/cursor/hooks.json`, `templates/module-cursor/hooks.json`) gains a fail-closed `preToolUse` matcher `Shell` that runs the shell hook. A module that already committed `.cursor/hooks.json` needs that entry (adapter install `--sync`, or the same lines) or the rewrite never runs.
+- The same mark means a Cursor Task subagent is covered by the checks Claude Code already applied (REC-003 can pass; APR-003, GRD-014 and GRD-015 refuse what they already refuse there).
+
 ## 1.6.0
 
 MINOR. A performance hole in the change blocks review. Read-only gate checks also run together. Numbered 1.6.0 because 1.5.0 is the open context-notes release.

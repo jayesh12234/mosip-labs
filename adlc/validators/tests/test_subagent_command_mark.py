@@ -1,7 +1,9 @@
-"""B106: a reviewer subagent can record its readiness review.
+"""B106 / B169: a reviewer subagent can record its readiness review.
 
-The hook knew the call came from a subagent (agent_id) but set ADLC_SUBAGENT only in its own process, so the
+The hook knew the call came from a subagent but set ADLC_SUBAGENT only in its own process, so the
 `adlc review record --review design_readiness` command it allowed then failed REC-003 inside its own process.
+Claude Code sends agent_id and takes the rewrite as updatedInput. Cursor sends parent_agent_id and takes it as
+updated_input on preToolUse Shell. beforeShellExecution cannot change the command.
 """
 import io
 import json
@@ -90,6 +92,62 @@ def test_main_session_cannot_set_the_reviewer_id(monkeypatch):
     monkeypatch.delenv("ADLC_SUBAGENT", raising=False)
     res = guard.check_shell("export ADLC_REVIEWER=me; adlc review record --review implementation_review")
     assert any(f.rule_id == "GRD-017" for f in res.findings)
+
+
+def _cursor_prefix(agent):
+    if os.name == "nt":
+        return f"$env:ADLC_SUBAGENT='1'; $env:ADLC_REVIEWER='{agent}'; "
+    return f"export ADLC_SUBAGENT=1 ADLC_REVIEWER={agent}; "
+
+
+def test_cursor_pretooluse_puts_the_mark_on_the_command(monkeypatch, capsys):
+    """B169: Cursor Shell preToolUse rewrites the command; the main session and beforeShellExecution do not."""
+    out = _run_hook({"hook_event_name": "preToolUse", "tool_name": "Shell", "parent_agent_id": "parent-1",
+                     "conversation_id": "sub-1", "tool_input": {"command": CMD, "working_directory": "D:\\repo"}},
+                    monkeypatch, capsys)
+    # _run_hook forces --claude, which nests the Cursor field. Call the rewriter itself for the Cursor shape.
+    assert "updatedInput" in out
+    payload = {"hook_event_name": "preToolUse", "tool_name": "Shell", "parent_agent_id": "parent-1",
+               "conversation_id": "sub-1", "tool_input": {"command": CMD, "working_directory": "D:\\repo"}}
+    rewritten = hook.mark_subagent_command(payload, {"permission": "allow"})
+    assert rewritten["updated_input"]["command"] == _cursor_prefix("sub-1") + CMD
+    assert rewritten["updated_input"]["working_directory"] == "D:\\repo"
+    plain = hook.mark_subagent_command(
+        {"hook_event_name": "preToolUse", "tool_name": "Shell", "tool_input": {"command": CMD}},
+        {"permission": "allow"})
+    assert "updated_input" not in plain
+    before = hook.mark_subagent_command(
+        {"hook_event_name": "beforeShellExecution", "command": CMD, "parent_agent_id": "parent-1",
+         "conversation_id": "sub-1"},
+        {"permission": "allow"})
+    assert "updated_input" not in before
+
+
+def test_cursor_hook_output_is_the_rewrite_cursor_applies(monkeypatch, capsys):
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps({
+        "hook_event_name": "preToolUse", "tool_name": "Shell", "parent_agent_id": "parent-1",
+        "conversation_id": "sub-1", "tool_input": {"command": CMD}})))
+    monkeypatch.setattr(hook, "handle", lambda mode, p, cwd=None: {"permission": "allow"})
+    assert hook.main(["shell", "--cursor"]) == 0
+    out = json.loads(capsys.readouterr().out)
+    assert out["permission"] == "allow"
+    assert out["updated_input"]["command"] == _cursor_prefix("sub-1") + CMD
+    assert "hookSpecificOutput" not in out
+
+
+def test_cursor_subagent_mark_lets_the_second_hook_allow_the_prefix(monkeypatch):
+    """beforeShellExecution sees the rewritten command. GRD-017 allows it only because this call is a subagent."""
+    from adlc import guard
+    prefixed = _cursor_prefix("sub-1") + "python -m adlc review record --review design_readiness"
+    monkeypatch.delenv("ADLC_SUBAGENT", raising=False)
+    try:
+        hook._mark_subagent({"parent_agent_id": "parent-1", "conversation_id": "sub-1", "tool_name": "Shell"})
+        assert os.environ.get("ADLC_SUBAGENT") == "1"
+        assert "GRD-017" not in {f.rule_id for f in guard.check_shell(prefixed, None).findings}
+    finally:
+        hook._mark_subagent({"tool_name": "Shell"})
+    assert "ADLC_SUBAGENT" not in os.environ
+    assert "GRD-017" in {f.rule_id for f in guard.check_shell(prefixed, None).findings}
 
 
 def test_removing_the_hook_mark_is_refused():
