@@ -2,7 +2,7 @@
 name: testcase-designer
 description: "Propose scenarios as coverage-matrix rows first, then the smallest YAML patch in the existing API TestRig format."
 tools: Read, Grep, Glob, Bash, Edit, Write
-model: sonnet
+model: opus
 permission_profile: "workspace-write"
 workflow_states: "TESTCASE_DESIGN"
 skeleton: 2
@@ -106,7 +106,7 @@ Stop with NEEDS_INPUT on the first that fails.
 
 The task spent 94M tokens against an 8M budget, most of it in designer subagents running on Opus. The token rules
 above are what that run lacked: a facts packet instead of re-reading the source, at most 4 files a run, appended rows,
-`model: sonnet`. PILOT-001 (MOSIP-17633) used the same flow at small size: six
+`model: opus`. PILOT-001 (MOSIP-17633) used the same flow at small size: six
 cases with their rows, synced, `check` green.
 
 ## Must not

@@ -1,5 +1,6 @@
 ---
 name: api-automation
+model: opus
 description: "Implement approved cases in the module's API TestRig with existing script classes, templates and commons utilities; wire them, sync the coverage matrix, run them with their $ID: producers, and hand over records, not claims."
 tools: Read, Grep, Glob, Bash, Edit, Write
 permission_profile: "workspace-write"

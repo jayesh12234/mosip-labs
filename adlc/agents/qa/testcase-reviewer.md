@@ -1,5 +1,6 @@
 ---
 name: testcase-reviewer
+model: opus
 description: "Review proposed rows and cases for business clarity, completeness, duplicates, expected-result correctness and AC traceability."
 tools: Read, Grep, Glob
 permission_profile: "read-only"

@@ -22,6 +22,8 @@ a stack that does not build or start fails before any suite runs, and triage is 
            or one without report hashes / commit, comparing a report with itself, or run at another commit
   REG-008  no passing full-regression record whose candidate report is inside a declared system-test suite
   PKT-004  code task leaving a specialist state: packets/<STATE>.md does not name an ADLC Framework specialist (agent, context_id)
+  RLB-001  AUTHORIZED_DEPLOYMENT: rollback_plan_ref is missing, outside the task, or does not name the environment, the steps, and the previous image or version
+  PDT-001  leaving POST_DEPLOYMENT_VALIDATION: evidence/post-deploy.json is missing or not a passing adlc run record
 
 What stays honour-system: a record with every field could still be typed by hand, and a packet can name an agent that
 did not run. These rules make a skipped suite or state explicit and visible in review; they do not prove a run happened.
@@ -150,6 +152,54 @@ def _require_depsec(manifest_path: str, doc: dict, res: Result) -> None:
     if rec.get("exit_code") not in (0, "0"):
         res.add("DEPSEC-002", BLOCK, "dependency-security.json exit_code is not 0 (scanner must pass, or record an exception)",
                 path=str(path))
+
+
+def _require_rollback(manifest_path: str, doc: dict, res: Result) -> None:
+    release = doc.get("release") or {}
+    rel = str(release.get("rollback_plan_ref") or "").strip().replace("\\", "/")
+    env = str(release.get("environment") or "").strip()
+    root = Path(manifest_path).resolve().parent
+    path = (root / rel).resolve() if rel else None
+    inside = bool(path) and (path == root or root in path.parents) and ".." not in Path(rel).parts and not Path(rel).is_absolute()
+    if not inside or not path.is_file():
+        res.add("RLB-001", BLOCK, "release.rollback_plan_ref must be a file inside the task",
+                remediation="write packets/rollback.md with the environment and the rollback steps, and point rollback_plan_ref at it")
+        return
+    text = path.read_text(encoding="utf-8", errors="replace")
+    previous = _previous_version(text)
+    if "rollback" not in text.lower() or (env and env not in text) or not previous:
+        res.add("RLB-001", BLOCK, f"{rel} must name the environment, the rollback steps, and the previous image or version",
+                path=str(path),
+                remediation="add a line `previous: <image:tag|version|commit>` for the version this deploy restores")
+
+
+def _previous_version(text: str) -> str:
+    """A `previous:` or `restore:` line whose value is an image tag, a dotted version, or a commit."""
+    for match in re.finditer(r"(?im)^[ \t]*(?:previous|restore)[ \t]*[:=][ \t]*(\S+)\s*$", text):
+        token = match.group(1).strip()
+        if re.fullmatch(r"[0-9a-f]{7,40}", token, re.I):
+            return token
+        if re.search(r"\d+\.\d+", token) or (":" in token and re.search(r"\d", token)):
+            return token
+    return ""
+
+
+def _require_post_deploy(manifest_path: str, res: Result) -> None:
+    path = Path(manifest_path).resolve().parent / "evidence" / "post-deploy.json"
+    if not path.is_file():
+        res.add("PDT-001", BLOCK, "leaving POST_DEPLOYMENT_VALIDATION needs evidence/post-deploy.json",
+                path=str(path),
+                remediation="adlc run --repo <deployed checkout> --kind system --out <task>/evidence/post-deploy.json -- <smoke suite>")
+        return
+    try:
+        rec = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as e:
+        res.add("PDT-001", BLOCK, f"cannot read evidence/post-deploy.json: {e}", path=str(path))
+        return
+    missing = systest.missing_run_fields(rec) if isinstance(rec, dict) else list(systest.RUN_FIELDS)
+    if missing or rec.get("exit_code") not in (0, "0"):
+        res.add("PDT-001", BLOCK, "post-deploy.json must be a passing adlc run of the smoke suite on the deployed commit",
+                path=str(path), remediation="record the smoke run with adlc run; a hand-written PASS does not count")
 
 
 def _require_system_tests(manifest_path: str, doc: dict, res: Result, to_triage: bool = False) -> None:
@@ -360,6 +410,10 @@ def enforce(manifest_path: str, to_state: str, doc: dict, res: Result) -> None:
         _require_reproduction(manifest_path, res)
     if to_state == "IMPLEMENTATION_REVIEW":
         _require_depsec(manifest_path, doc, res)
+    if to_state == "AUTHORIZED_DEPLOYMENT":
+        _require_rollback(manifest_path, doc, res)
+    if src == "POST_DEPLOYMENT_VALIDATION":
+        _require_post_deploy(manifest_path, res)
     if to_state == "SYSTEM_TEST_EXECUTION" and src != "FRESH_CONTEXT_REVIEW":
         return  # environment retry / illegal edge: packet already consumed or transition will fail anyway
     need = PACKET_FOR.get(to_state)

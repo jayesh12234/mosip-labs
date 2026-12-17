@@ -2,6 +2,7 @@
 import json
 import os
 import subprocess
+import threading
 import time
 from pathlib import Path
 
@@ -366,6 +367,24 @@ def test_gates_refresh_finds_coverage_regression_and_usage(tmp_path, repo):
     m.write_text(json.dumps(d), encoding="utf-8")
     text = gates.refresh(str(m), every=True).to_text()
     assert "stays waived" in text and gate(m, "full_regression")["status"] == "WAIVED"
+
+
+def test_read_only_gates_run_together(tmp_path, repo, monkeypatch):
+    """coding-standards and robustness wait for each other, so a serial refresh cannot finish them."""
+    arrived = threading.Barrier(2, timeout=5)
+    def hold(name):
+        def run(_repo):
+            arrived.wait()
+            return Result_ok(name)
+        return run
+    from adlc.result import Result as Result_ok
+    monkeypatch.setitem(gates.REPO_RUNNERS, "coding_standards", hold("coding_standards"))
+    monkeypatch.setitem(gates.REPO_RUNNERS, "robustness", hold("robustness"))
+    m = wired(tmp_path, repo)
+    res = gates.refresh(str(m))
+    assert gate(m, "coding_standards")["status"] == "PASS"
+    assert gate(m, "robustness")["status"] == "PASS"
+    assert res.status in ("PASS", "FAIL")
 
 
 def test_resume_names_the_forward_move_not_a_loop_back(tmp_path, repo, monkeypatch):

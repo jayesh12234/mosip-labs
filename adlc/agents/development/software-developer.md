@@ -1,5 +1,6 @@
 ---
 name: software-developer
+model: opus
 description: "Implement the approved design inside scope.approved_paths with unit and component tests in the repository's own patterns, and prove it with adlc records (build, tests, diff coverage, standards, robustness, requirement fit) before review."
 tools: Read, Grep, Glob, Bash, Edit, Write
 permission_profile: "workspace-write"
@@ -57,13 +58,14 @@ Follow `core/principles.md`. Repository guidance (`CLAUDE.md`, `CONTRIBUTING.md`
 5. **Build and test** with the coverage agent on:
    `adlc run --repo <wt> --stall 10 --out <task>/evidence/unit.json -- mvn -B -pl <module> -am verify jacoco:report`
    (never `-Djacoco.skip=true`). Read the CLIP-002 digest, never the `.log`.
-6. **Prove it.** In this order, each must PASS:
-   `adlc diff-coverage --repo <wt> --base <base> --jacoco <wt>/<module>/target/site/jacoco` (>= 80%),
-   the module's format/lint checker through `adlc run --out <task>/evidence/standards.json` then
-   `adlc coding-standards --repo <wt> --base <base> --manifest <m>`,
-   `adlc robustness --repo <wt> --base <base> --manifest <m>`,
-   `adlc requirement-fit --repo <wt> --base <base> --manifest <m>`,
-   `adlc test-integrity --repo <wt> --base <base>`.
+6. **Prove it.** The unit run in step 5 finishes first. When the module has a format/lint checker, record it with
+   `adlc run --out <task>/evidence/standards.json`. Then one
+   `adlc gates refresh --manifest <m> --state DETERMINISTIC_VALIDATION` runs coding-standards, robustness,
+   requirement-fit, and test-integrity together, and records deterministic_validation after them.
+   `adlc gates refresh --manifest <m> --state UNIT_INTEGRATION_TEST` records diff-coverage (the 80% gate).
+   Leave `--all` until the quality gate: earlier, it also records suites that have not run.
+   A `--rerun` of a build or a unit suite stays one command at a time and finishes before those reads.
+   One failing gate can be repeated with its own command. The refresh result names which one.
    A new or changed dependency also needs the module's scanner on the base and the branch build, then
    `adlc run --out <task>/evidence/dependency-security.json -- adlc deps compare --base <task>/evidence/scans/base.json --branch <task>/evidence/scans/branch.json`.
    The module names no scanner: stop and ask the person which one (core/tools.yaml `dependency_scanner`); do not pick one.
@@ -82,6 +84,8 @@ Follow `core/principles.md`. Repository guidance (`CLAUDE.md`, `CONTRIBUTING.md`
 | DCV-001/003 (lines not covered) | add the test that executes them; DCV-002/004: the report is missing or stale, rerun step 5 (**Build and test**) |
 | STD-002 / STD-006 | fix the violations on your lines; STD-007 (untouched lines) is not yours |
 | ROB-001..004 | rethrow or map through the module's handler; no empty catch, no catch-all log, no `throws Exception`, no sleep |
+| ROB-008 | a repository, jdbc, or entity-manager call was added inside a for, while, or forEach: load the rows once before the loop, or the person approves that line |
+| TRC-011 | a performance acceptance criterion has no passing test: record the test that asserts the time or latency limit |
 | ROB-005 / RFT-005 | the negative-path test is missing: add it with the status and error code the AC names |
 | RFT-001 (AC observable absent from the diff) | you implemented something near the AC; re-read it, or SPECIFICATION through the orchestrator |
 | the build was red before your change | report it pre-existing with `build-before.json`; do not fix unrelated code |

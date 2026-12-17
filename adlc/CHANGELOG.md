@@ -9,6 +9,20 @@ because Claude Code updates an installed plugin only when that version changes. 
   changed for them.
 - **MAJOR**: a change that can break a task in progress (state machine, manifest schema). Finish or restart open tasks.
 
+## 1.6.0
+
+MINOR. A performance hole in the change blocks review. Read-only gate checks also run together. Numbered 1.6.0 because 1.5.0 is the open context-notes release.
+
+- A repository, jdbc, or entity-manager call added inside a `for`, `while`, or `forEach` blocks (ROB-008). The fix is to load the rows once before the loop. A person can approve that one line.
+- An acceptance criterion that is an nfr and states a time or latency limit needs `code_refs` and a test whose result is PASS (TRC-002, TRC-011). An nfr that is not a speed limit still warns when it has no code link. The same limit written as an ordinary criterion blocks at acceptance review (REQ-008).
+- Onboarding warns until `.adlc/module.yaml` names a person for commit, push, the pull request, and design (ONB-008).
+- On Cursor, one chat lasts until fresh-context review. At each state boundary, compact or resume. `adlc usage` still stops the task when `wall_min` is passed (USE-015), including when the token finding is only USE-006.
+- The GitHub workflow is `.github/workflows/adlc.yml`, the same text as `ci/adlc.yml`. It runs pytest, the frozen pack, adapter check, skill surface, and cold-start.
+- A non-production deploy needs `packets/rollback.md` naming the environment, the steps, and the previous image or version to restore (`previous: <image:tag|version|commit>`, RLB-001). Leaving post-deployment needs a passing `evidence/post-deploy.json` from `adlc run` (PDT-001). Production deploy stays refused.
+- A local-stack or branch-deployed system test needs an `http` or `https` URL for this branch (BEV-006). A prose plan does not pass. A released host still fails (BEV-004).
+- Every state defaults to the strongest model (`opus`). Before a run, `adlc models set --state <STATE> --model <id>` writes that state's model in the module's `.adlc/models.yaml`. `adlc models` prints the table. `adlc status` prints the model for the current state. A state the file does not name stays `opus`. Risk L3 and L4 raise an unset state to `top`.
+- `adlc gates refresh` runs read-only gates at the same time (up to four). A `--rerun` of a recorded build or unit suite stays one command at a time and finishes before those reads. `deterministic_validation` still runs after the checks it reads. Base and branch suites stay one after the other.
+
 ## 1.4.0
 
 MINOR. A PASS records the ADLC that checked it. A required gate with no check in this module is named, and the move still stops.

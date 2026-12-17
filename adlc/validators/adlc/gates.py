@@ -9,14 +9,16 @@ Replaces per-task scripts (PP-PYSDK's repair4_gates.py set gates to PASS by hand
   GAT-006  a recorded PASS is kept: the checkout holds work that is not this task's (B143)                   WARN
 
 Evidence gates (build, unit_tests, component_tests, dependency_security, system_tests) re-check their `adlc run` records,
-so a record made before the repair is stale. `--rerun` executes the recorded command again first; never for system tests,
-which use a shared environment. Each run is stored at <task>/evidence/gates/<gate>.json.
+so a record made before the repair is stale. `--rerun` executes the recorded command again first, one command at a time;
+never for system tests, which use a shared environment. Read-only gates then run together. deterministic_validation
+runs after the checks it reads. Each run is stored at <task>/evidence/gates/<gate>.json.
 A gate recorded NOT_APPLICABLE stays as it is: that is a decision, not a result.
 """
 from __future__ import annotations
 
 import json
 import os
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -383,6 +385,43 @@ def _worst(results: list[Result]) -> Result:
     return results[0]
 
 
+def _call(name: str, fn) -> Result:
+    try:
+        return fn()
+    except Exception as e:                 # a validator that crashes must never read as PASS
+        return Result.not_run(name, f"{type(e).__name__}: {e}")
+
+
+def _compute(name: str, repos: list[Repo], runnable: list[Repo], rerun: bool, manifest_path: str,
+             ran: dict[str, Result] | None = None) -> list[tuple[Repo | None, Result]]:
+    """Run one gate. Read-only gates may run together. A rerun of a recorded command stays on the caller."""
+    if name in REPO_LESS:
+        return [(None, _call(name, lambda: REPO_LESS[name](manifest_path)))]
+    per_repo: list[tuple[Repo | None, Result]] = []
+    for r in repos:
+        if r not in runnable:
+            per_repo.append((r, Result.not_run(name, "no repository path or base on the manifest")))
+        elif name in RECORDS:
+            per_repo.append((r, _call(name, lambda repo=r: _records(name, repo, rerun))))
+        elif name == "deterministic_validation":
+            per_repo.append((r, _deterministic(ran or {}, r)))
+        else:
+            per_repo.append((r, _safe(REPO_RUNNERS[name], r, name)))
+    return per_repo
+
+
+def _parallel(names: list[str], repos: list[Repo], runnable: list[Repo], manifest_path: str) -> dict[str, list]:
+    """Read-only gates share no result. Four at a time keeps git readable on one checkout."""
+    if len(names) <= 1:
+        return {name: _compute(name, repos, runnable, False, manifest_path) for name in names}
+    out: dict[str, list] = {}
+    with ThreadPoolExecutor(max_workers=min(4, len(names))) as pool:
+        jobs = {pool.submit(_compute, name, repos, runnable, False, manifest_path): name for name in names}
+        for job in jobs:
+            out[jobs[job]] = job.result()
+    return out
+
+
 def refresh(manifest_path: str, state: str | None = None, every: bool = False, rerun: bool = False) -> Result:
     res = Result("gates-refresh", inputs={"manifest": manifest_path})
     doc = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
@@ -412,29 +451,40 @@ def refresh(manifest_path: str, state: str | None = None, every: bool = False, r
     fresh: dict[str, tuple[str, str, list[str], str]] = {}
     ran: dict[str, Result] = {}
     out_dir = Path(manifest_path).parent / "evidence" / "gates"
-    for name in sorted(names, key=lambda n: n == "deterministic_validation"):
+    order = sorted(names, key=lambda n: n == "deterministic_validation")
+    serial: list[str] = []
+    together: list[str] = []
+    for name in order:
         if (recorded.get(name) or {}).get("status") == "NOT_APPLICABLE":
             res.add("GAT-003", INFO, f"{name}: stays NOT_APPLICABLE ({(recorded[name].get('rationale') or 'no rationale')[:80]})")
             continue
         if name == "full_regression" and _open_exception(doc, name):
             res.add("GAT-003", INFO, f"{name}: stays waived (open exception); refresh does not overwrite it")
             continue
-        per_repo: list[tuple[Repo | None, Result]] = []
-        if name in REPO_LESS:
-            per_repo = [(None, REPO_LESS[name](manifest_path))]
-        elif name in REPO_RUNNERS or name in RECORDS or name == "deterministic_validation":
-            for r in repos:
-                if r not in runnable:
-                    per_repo.append((r, Result.not_run(name, "no repository path or base on the manifest")))
-                elif name in RECORDS:
-                    per_repo.append((r, _records(name, r, rerun)))
-                elif name == "deterministic_validation":
-                    per_repo.append((r, _deterministic(ran, r)))
-                else:
-                    per_repo.append((r, _safe(REPO_RUNNERS[name], r, name)))
-        else:
+        if name == "deterministic_validation":
+            continue
+        if name not in REPO_LESS and name not in REPO_RUNNERS and name not in RECORDS:
             spec = ON_COMMAND.get(name) or _who(name)
             res.add("GAT-003", INFO, f"{name}: not refreshed; {spec}")
+            continue
+        if rerun and name in RERUN:
+            serial.append(name)
+        else:
+            together.append(name)
+    computed: dict[str, list[tuple[Repo | None, Result]]] = {}
+    for name in serial:
+        computed[name] = _compute(name, repos, runnable, True, manifest_path)
+    computed.update(_parallel(together, repos, runnable, manifest_path))
+    if "deterministic_validation" in order and "deterministic_validation" not in computed:
+        if (recorded.get("deterministic_validation") or {}).get("status") != "NOT_APPLICABLE":
+            for name in together + serial:
+                if name in computed:
+                    ran[name] = _worst([one for _, one in computed[name]])
+            computed["deterministic_validation"] = _compute(
+                "deterministic_validation", repos, runnable, False, manifest_path, ran)
+    for name in order:
+        per_repo = computed.get(name)
+        if not per_repo:
             continue
         ran[name] = _worst([one for _, one in per_repo])
         split = name in PER_REPO and len(repos) > 1

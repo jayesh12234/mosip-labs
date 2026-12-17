@@ -11,6 +11,7 @@ onboarding_baseline (KNOWLEDGE_UPDATE):
   ONB-005  the repo has api-test/ but no reviewed .adlc/qa/profile.yaml                                     BLOCK
   ONB-006  a baseline build record (evidence/build*.json, baseline*.json) failed or was stopped                  BLOCK
   ONB-007  no baseline build record: the drafts' build commands stay Inferred                                    WARN
+  ONB-008  commit, push, pull request, or design has no named person in .adlc/module.yaml approvers      WARN
 
 The onboarding folder is <clone>/.adlc-work/onboarding (discover's default out) or the same folder under a task
 worktree; `discover --out` elsewhere is found when it sits in the task folder (<task>/onboarding).
@@ -20,8 +21,12 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import yaml
+
 from . import manifest
 from .result import BLOCK, INFO, WARN, Result
+
+APPROVER_ACTIONS = ("commit_pr", "push", "pull_request", "design_approval")
 
 
 def _clone(manifest_path: str) -> Path | None:
@@ -123,4 +128,31 @@ def baseline_gate(manifest_path: str) -> Result:
                     + (f", stopped ({rec['stopped']})" if rec.get("stopped") else ""), path=str(r))
         else:
             res.add("ONB-006", INFO, f"{r.name}: exit 0 in {rec.get('duration_s', '?')}s", path=str(r))
+    if not _approvers_named(manifest_path, doc):
+        res.add("ONB-008", WARN, "commit_pr, push, pull_request, and design_approval need a person in "
+                ".adlc/module.yaml approvers before this module takes production tasks",
+                remediation="name at least one person under each of those keys")
     return res.finish()
+
+
+def _approvers_named(manifest_path: str, doc: dict) -> bool:
+    path, _facts = _discovery(manifest_path, doc)
+    files = []
+    if path:
+        files.append(path.parents[2] / ".adlc" / "module.yaml")
+    for repo in (doc.get("scope") or {}).get("repositories") or []:
+        if repo.get("path"):
+            files.append(Path(repo["path"]) / ".adlc" / "module.yaml")
+    for module in files:
+        if not module.is_file():
+            continue
+        try:
+            data = yaml.safe_load(module.read_text(encoding="utf-8")) or {}
+        except yaml.YAMLError:
+            continue
+        people = data.get("approvers") if isinstance(data, dict) else None
+        if not isinstance(people, dict):
+            continue
+        if all(any(str(name).strip() for name in (people.get(action) or [])) for action in APPROVER_ACTIONS):
+            return True
+    return False

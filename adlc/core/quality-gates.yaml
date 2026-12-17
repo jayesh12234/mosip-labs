@@ -45,7 +45,7 @@ gates:
     state: ACCEPTANCE_REVIEW
     enforced_by: deterministic
     commands: ["requirement-clarity --manifest <task-manifest.json>"]
-    requires: [story/bug key recorded, numbered ACs with an observable outcome, open_ambiguities == 0, no TBD/should-work/as-expected phrasing]
+    requires: [story/bug key recorded, numbered ACs with an observable outcome, open_ambiguities == 0, no TBD/should-work/as-expected phrasing, a time or latency limit is nfr]
     on_fail: WAITING_FOR_USER
     note: >-
       Closes the hole where open_ambiguities is set to 0 without testable ACs, and where bug-fix skipped a human
@@ -190,7 +190,7 @@ gates:
     state: DETERMINISTIC_VALIDATION
     enforced_by: deterministic
     commands: ["robustness --repo <dir> --base <base_ref> --manifest <task-manifest.json>"]
-    requires: [no empty/swallowed catch in the production diff, no raw throws Exception, no sleep on the hot path, implementation.robustness recorded, every api AC has a passing error-path test]
+    requires: [no empty/swallowed catch in the production diff, no raw throws Exception, no sleep on the hot path, no repository or query call added inside a loop, implementation.robustness recorded, every api AC has a passing error-path test]
     note: >-
       Reuse the module's exception handler and error constants (commons-first). Do not invent a parallel hierarchy.
       IMPLEMENTATION_REVIEW is refused until this PASSes so reviewers do not spend rounds on try/catch and N+1.
@@ -223,11 +223,11 @@ gates:
     state: SYSTEM_TEST_EXECUTION
     enforced_by: deterministic
     commands: ["branch-env --manifest <task-manifest.json>"]
-    requires: [test_plan.environment_kind is branch-deployed-env or local-stack (or post-merge-deferred with an attributed exception, or local-test-rig for a test-rig-only change), test_plan.environment names where the BRANCH build runs]
+    requires: [test_plan.environment_kind is branch-deployed-env or local-stack (or post-merge-deferred with an attributed exception, or local-test-rig for a test-rig-only change), test_plan.environment is an http(s) URL this branch serves (BEV-006)]
     on_fail: WAITING_FOR_USER
     note: >-
       Does not provision Q8. It refuses a missing kind (BEV-001), a deferral without an exception (BEV-002),
-      an empty URL (BEV-003), and a released-only host named as the branch (BEV-004; an attributed branch_environment
+      an empty URL (BEV-003), a plan that is not an http(s) URL (BEV-006), and a released-only host named as the branch (BEV-004; an attributed branch_environment
       exception approves it). local-test-rig: every changed file is in the test rig, so the branch build is the local test
       jar and a released env is correct (BEV-005 otherwise). Laptop recipe:
       evals/q8-local-stack.md. The user names the env.
@@ -343,13 +343,13 @@ gates:
     state: RELEASE_READINESS
     enforced_by: review+human
     agent: release-manager
-    requires: [release notes, version compatibility (APIs, DB, config, dependent modules), rollback plan with tested steps, environment named by the user]
+    requires: [release notes, version compatibility (APIs, DB, config, dependent modules), packets/rollback.md naming the environment, the steps, and the previous image or version (RLB-001), environment named by the user and class non-production]
 
   post_deployment:
     state: POST_DEPLOYMENT_VALIDATION
     enforced_by: deterministic
     commands: ["run --repo <deployed checkout> --kind system --out <task>/evidence/post-deploy.json -- <smoke suite>"]
-    requires: [health endpoints UP, smoke suite (TestRig Smoke) PASS on the deployed version, report header matches the released commit]
+    requires: [evidence/post-deploy.json is a passing adlc run (PDT-001), health endpoints UP, smoke suite PASS on the deployed commit]
     on_fail: incident task (read-only) + rollback proposal; never an automatic rollback
 
   knowledge_update:

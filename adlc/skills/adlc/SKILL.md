@@ -11,8 +11,12 @@ Core: `${CLAUDE_PLUGIN_ROOT}` (the installed plugin). This file is a thin adapte
 
 **Token fire-break:** after INTAKE read `core/principles.summary.md`, not `principles.md`, and do not re-read every agent file. One subagent, smallest packet
 (ACs + FAIL findings). Never paste reports. Never poll. `adlc usage --mark` each step; `adlc usage --manifest <m>`
-(finds the transcript itself) at each stage change and after each subagent hand-back. FAIL the budget -> STOP
-(continue / split / abort). USE-012 on main -> `/compact` or a new session via `adlc resume`; USE-019 at a stage change -> ask the person for `/compact`, then repeat the transition. Many-file batches:
+(finds the transcript itself) at each stage change and after each subagent hand-back. One chat until fresh-context
+review, which is a new chat. At each state boundary, `/compact` or `adlc resume <id>`. FAIL the budget -> STOP
+(continue / split / abort), including USE-015 when the wall clock passes `wall_min` and the token finding is only USE-006.
+Before the task, `adlc models` shows the model for each state. The default is the strongest (`opus`). The person sets one
+with `adlc models set --state <STATE> --model <id>` in the module's `.adlc/models.yaml`. Spawn a subagent on the model
+`adlc status` prints for that state. Fresh-context review is a new session. USE-012 on main -> `/compact` or a new session via `adlc resume`; USE-019 at a stage change -> ask the person for `/compact`, then repeat the transition. Many-file batches:
 `packets/FACTS.md` first, ≤4 files per designer, ≤2 designers at once, fresh run instead of SendMessage past ~120k.
 Every call re-reads ~100k of fixed context: batch independent reads into one shell call. Multi-repo task from a parent
 folder: `adlc task new --type <t> --id <id> --repo <primary> --repo <dependency>` (fills `scope.repositories`);

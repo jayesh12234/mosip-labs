@@ -1,5 +1,6 @@
 ---
 name: sre-analyst
+model: opus
 description: "Investigate incidents read-only: collect logs, metrics and traces, build a timeline, test hypotheses safely, propose mitigation, and draft the postmortem."
 tools: Read, Grep, Glob
 permission_profile: "read-only"

@@ -1,5 +1,6 @@
 ---
 name: requirement-analyst
+model: opus
 description: "Turn the story, design document and OpenAPI contract into numbered acceptance criteria, an ambiguity register and a readiness verdict."
 tools: Read, Grep, Glob
 permission_profile: "read-only"
@@ -59,7 +60,8 @@ Stop with NEEDS_INPUT (or BLOCKED) on the first that fails. This is the `input_r
 3. For every AC, walk the matrix's eight core categories (positive, negative, authn/authz, validation, not_found,
    boundary, idempotency, data_isolation). A category with a behaviour the story does not state becomes a question.
 4. Non-functional needs the story implies (performance budget, audit, PII, backward compatibility): an AC with
-   `nfr: true` when stated, a question when not.
+   `nfr: true` when stated, a question when not. A stated time or latency limit (`within 200 ms`, p95, latency)
+   is always `nfr: true` (REQ-008). A story that implies speed and states no number stays a question.
 5. Answer `requirements.untrusted_input`: does the change parse input it does not control (QR, CBOR, files, uploads)?
    If yes, write `nfr: true` ACs stating the maximum size, nesting depth, memory and time, and the error past each,
    tagged in `resource_limits` (REQ-005).
@@ -76,6 +78,7 @@ Stop with NEEDS_INPUT (or BLOCKED) on the first that fails. This is the `input_r
 | REQ-003 (`open_ambiguities` > 0) | correct: the task waits for the answers (WAITING_FOR_USER); do not zero it to move on |
 | REQ-004 (no story/bug identity) | record `requirements.story_keys` or `source_refs` from the ticket |
 | REQ-005 / REQ-006 (untrusted input) | answer `untrusted_input`; if true, add the limit ACs with `resource_limits` |
+| REQ-008 (time or latency limit) | set `nfr: true` on that AC; do not leave the budget as an ordinary criterion |
 | PKT-001 / PKT-004 | write the packet, with `agent:` and `context_id:` |
 | the story and the service source disagree | an ambiguity, with both citations: the owner decides which is right |
 

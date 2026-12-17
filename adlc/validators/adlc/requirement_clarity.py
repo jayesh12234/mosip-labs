@@ -6,6 +6,7 @@
   REQ-004  no story/bug identity (story_keys, source_refs or tracker.key)                         BLOCK
   REQ-005  requirements.untrusted_input with a resource limit no AC states (resource_limits)           BLOCK
   REQ-006  the ACs read like parsing untrusted input, and requirements.untrusted_input is unanswered   BLOCK
+  REQ-008  a time or latency limit is written as an ordinary AC                                        BLOCK
 
 IMPACT_ANALYSIS and TESTCASE_DESIGN are refused until this PASSes. The agent must not invent
 business rules to fill a gap (WAITING_FOR_USER with one focused question instead).
@@ -19,6 +20,7 @@ import re
 from pathlib import Path
 
 from .result import BLOCK, Result
+from .traceability import PERF_LIMIT
 
 STORY_TASKS = {"feature", "bug-fix", "test-automation", "database-migration"}
 MIN_LEN = 24
@@ -82,6 +84,10 @@ def run(manifest_path: str) -> Result:
             res.add("REQ-002", BLOCK, f"{aid}: AC is not testable ({text[:80]!r})",
                     evidence=aid, remediation="state actor, observable outcome (status/field/error code/persisted state); "
                     "no 'should work', 'as expected', 'TBD', 'etc.'")
+        elif PERF_LIMIT.search(text) and not ac.get("nfr"):
+            res.add("REQ-008", BLOCK, f"{aid}: a time or latency limit is an nfr acceptance criterion",
+                    evidence=aid,
+                    remediation="set nfr: true and keep the limit in the text; traceability then requires a passing test")
     text = " ".join(str(ac.get("text") or "") for ac in acs)
     if req.get("untrusted_input"):
         stated = {lim for ac in acs for lim in ac.get("resource_limits") or []}

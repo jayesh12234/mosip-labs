@@ -190,6 +190,11 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--task-type", dest="tools_task_type", help="probe only what this task type needs (default: active task's)")
     p = sub.add_parser("probe", help="probe: run read-only checks; a non-zero exit is a warning")
     p.add_argument("--command", action="append", default=[], help="repeat for each check")
+    p = sub.add_parser("models", help="show or set the model for each state before a run (.adlc/models.yaml)")
+    p.add_argument("models_action", nargs="?", choices=["show", "set"], default="show")
+    p.add_argument("--state", dest="model_state")
+    p.add_argument("--model", dest="model_id")
+    p.add_argument("--repo", dest="models_repo", help="module checkout; default is the current directory")
     p = sub.add_parser("pack")
     p.add_argument("--list", action="store_true", help="list pack ids")
     p.add_argument("--set", dest="set_pack", help="write packs/ACTIVE (committed default is mosip)")
@@ -623,6 +628,13 @@ def main(argv: list[str] | None = None) -> int:
             res = tools.run(a.only, a.tools_task_type)
         elif a.cmd == "probe":
             res = tools.probe(a.command)
+        elif a.cmd == "models":
+            from . import models
+            root = a.models_repo or "."
+            if a.models_action == "set":
+                res = models.set_model(root, a.model_state or "", a.model_id or "")
+            else:
+                res = models.show(root)
         elif a.cmd == "pack":
             if a.list:
                 res = Result("pack", inputs={"packs": pack.list_ids(), "active": pack.active_id()})

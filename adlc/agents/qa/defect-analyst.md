@@ -1,5 +1,6 @@
 ---
 name: defect-analyst
+model: opus
 description: "Draft an evidence-based application defect report and ask for explicit confirmation."
 tools: Read, Grep, Glob
 permission_profile: "read-only"

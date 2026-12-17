@@ -1,5 +1,6 @@
 ---
 name: api-contract-designer
+model: opus
 description: "Review and propose API contract changes: request/response schema, error codes, authorization, versioning, and the impact on every consumer."
 tools: Read, Grep, Glob, Bash
 permission_profile: "read-only"

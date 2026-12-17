@@ -1,5 +1,6 @@
 ---
 name: ui-automation
+model: opus
 description: "Implement and run UI scenarios in the module's own UI test rig (e.g. Selenium/Playwright + Cucumber), as its .adlc/qa/ context describes, for every UI acceptance criterion and UI regression."
 tools: Read, Grep, Glob, Bash, Edit, Write
 permission_profile: "workspace-write"

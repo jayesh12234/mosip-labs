@@ -11,7 +11,7 @@ runs **this branch**.
 2. Confirm a health URL answers (`curl http://127.0.0.1:<port>/...`).
 3. Record on the manifest:
    - `test_plan.environment_kind`: `local-stack`
-   - `test_plan.environment`: that URL (never `api-internal.released`).
+   - `test_plan.environment`: that URL (`http://127.0.0.1:<port>/...`). A sentence such as "local docker-compose" fails the gate (BEV-006). Never `api-internal.released`.
 4. Point TestRig / `baseUrl` at the same URL.
 5. `python -m adlc branch-env --manifest tasks/<id>/task-manifest.json` must PASS (BEV-004 if you named released).
 

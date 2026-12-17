@@ -1,4 +1,4 @@
-# ADLC Framework
+# <span style="background:linear-gradient(90deg,#1565c0,#6a1b9a,#2e7d32);color:#fff;padding:8px 16px;border-radius:8px">ADLC Framework</span>
 
 **New here, or showing this to someone?** Read the one page: [How ADLC Framework works](docs/how-adlc-works.md).
 
@@ -17,57 +17,18 @@ commit/push, so a chat cannot pass for a done SDLC. [Why ADLC Framework on Curso
 
 | | |
 |---|---|
-| Version | `1.4.0` (see `VERSION`) |
+| Version | `1.6.0` (see `VERSION`) |
 | Design | `../AI_Engineering_Agent_Full_SDLC_Implementation_Blueprint_v2.1.html` (authoritative) and `../AI_Engineering_Agent_Full_SDLC_Updated_Plan_v1.3.html` |
 | Lineage | Copied from the SDET Architect Assistant 0.2.0. Its proven workflow is the `test-automation` task type and the `agents/qa/` specialty |
 | Pilots | **PILOT-001** (test automation): [mosip/pre-registration#1088](https://github.com/mosip/pre-registration/pull/1088) · **PILOT-002** (bug fix MOSIP-38854): [mosip/pre-registration#1089](https://github.com/mosip/pre-registration/pull/1089) |
 | Health | 419 validator acceptance tests under `validators/tests`; evaluation scenarios EV-01..70 (`python -m adlc evals --pack frozen`) |
 
-### What's new in 0.8.0
 
-```mermaid
-flowchart LR
-    classDef cost fill:#fde2e1,stroke:#c0392b,color:#000
-    classDef run fill:#e3f2fd,stroke:#1565c0,color:#000
-    classDef decide fill:#e8f5e9,stroke:#2e7d32,color:#000
-    classDef safe fill:#fff8e1,stroke:#f9a825,color:#000
-
-    V(["ADLC Framework 0.8.0"])
-    subgraph C["Token cost"]
-        C1["Meter finds its own transcript<br/>blind meter BLOCKs (USE-001/010)"]
-        C2["Per-subagent cap + context warning<br/>(USE-011/012)"]
-        C3["testcase-designer on Sonnet<br/>facts packet, ≤4 files per run"]
-        C4["Bounded re-reviews (rule 14b)"]
-    end
-    subgraph R["Runs and evidence"]
-        R1["adlc run finds mvn.cmd,<br/>--env JAVA_HOME, records the JDK"]
-        R2["--timeout / --fail-on<br/>stop a hung suite (EVD-005)"]
-        R3["Every report kept in<br/>evidence/reports/ (EVD-006)"]
-        R4["Per-language TestRig pairing<br/>(REG-009)"]
-    end
-    subgraph D["Decisions, one question each"]
-        D1["Waive full regression<br/>no code change / user waiver"]
-        D2["Reuse the user's base run<br/>(REG-010)"]
-        D3["New breaks: fix (TRN-006)<br/>or raise a bug and defer"]
-    end
-    subgraph S["Safer, fewer false stops"]
-        S1["Tasks stay in the clone,<br/>never the plugin cache"]
-        S2["Schema errors all at once<br/>with JSON paths (MAN-001)"]
-        S3["Guard ignores quoted text;<br/>files outside checkouts allowed"]
-        S4["creds merge / restore<br/>keys only, skip-worktree"]
-    end
-    V --> C & R & D & S
-    class C1,C2,C3,C4 cost
-    class R1,R2,R3,R4 run
-    class D1,D2,D3 decide
-    class S1,S2,S3,S4 safe
-```
-
-Details per change: [CHANGELOG.md](CHANGELOG.md#080). Since that diagram, the command list in [section 11](#11-validators-adlc) is the source of truth: recording commands so the manifest is not hand-edited, gate freshness (MAN-020), `practice` / `http-contract` / `oracle` / `report` / `show`, consolidation checks (`compatibility`, `config-merge`, `beans`), and `doctor` / `cheatsheet`.
+What changed in this release is [1.6.0](#160-a-slow-path-blocks-review). Older releases are in [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
-## Why ADLC Framework on Cursor or Claude
+## <span style="background:#e3f2fd;color:#0d47a1;border-left:8px solid #0d47a1;padding:3px 12px;border-radius:6px">Why ADLC Framework on Cursor or Claude</span>
 
 You do not need ADLC Framework to *generate* a patch. You need it if the patch has to survive MOSIP review: tests designed from
 the story, a fork from upstream, DCO, coverage, and a PR you can defend.
@@ -96,7 +57,7 @@ raise/fix → a signed-off PR*, it is the difference between a chat and an engin
 
 ---
 
-## Core vs MOSIP pack
+## <span style="background:#e8f5e9;color:#1b5e20;border-left:8px solid #1b5e20;padding:3px 12px;border-radius:6px">Core vs MOSIP pack</span>
 
 ADLC Framework is a **gated SDLC** (workflow, gates, hooks) with a **MOSIP plugin** as the default pack — not a
 language-agnostic coding agent. Keep that default if the selling point is MOSIP engineering. To use the same rails on
@@ -129,7 +90,7 @@ See `knowledge/decisions/ADR-0008-core-vs-product-pack.md`.
 
 ---
 
-## Turn ADLC Framework on for a module (no separate clone of ADLC Framework)
+## <span style="background:#fff3e0;color:#e65100;border-left:8px solid #e65100;padding:3px 12px;border-radius:6px">Turn ADLC Framework on for a module (no separate clone of ADLC Framework)</span>
 
 ADLC Framework ships as a **Claude Code plugin** from this repository. A module turns it on by committing one settings file; anyone who
 clones that module and trusts the folder in Claude Code is offered the plugin, and its SessionStart hook activates the workflow
@@ -180,28 +141,76 @@ repositories the hooks allow everything; `ADLC=off` turns ordinary rails off for
 
 ```mermaid
 flowchart TB
-    classDef deny fill:#fde2e1,stroke:#c0392b,color:#000
-    classDef allow fill:#e8f5e9,stroke:#2e7d32,color:#000
-    classDef gate fill:#e3f2fd,stroke:#1565c0,color:#000
+    classDef c0 fill:#e3f2fd,stroke:#0d47a1,color:#000,stroke-width:2px
+    classDef c1 fill:#e8f5e9,stroke:#1b5e20,color:#000,stroke-width:2px
+    classDef c2 fill:#fff3e0,stroke:#e65100,color:#000,stroke-width:2px
+    classDef c3 fill:#fce4ec,stroke:#880e4f,color:#000,stroke-width:2px
+    classDef c4 fill:#ede7f6,stroke:#4a148c,color:#000,stroke-width:2px
+    classDef c5 fill:#e0f7fa,stroke:#006064,color:#000,stroke-width:2px
+    classDef c6 fill:#fff8e1,stroke:#f57f17,color:#000,stroke-width:2px
+    classDef c7 fill:#fbe9e7,stroke:#bf360c,color:#000,stroke-width:2px
+    classDef c8 fill:#f1f8e9,stroke:#33691e,color:#000,stroke-width:2px
+    classDef c9 fill:#f3e5f5,stroke:#6a1b9a,color:#000,stroke-width:2px
+    classDef c10 fill:#e1f5fe,stroke:#01579b,color:#000,stroke-width:2px
+    classDef c11 fill:#ffebee,stroke:#b71c1c,color:#000,stroke-width:2px
+    classDef c12 fill:#e8eaf6,stroke:#1a237e,color:#000,stroke-width:2px
+    classDef c13 fill:#e0f2f1,stroke:#004d40,color:#000,stroke-width:2px
+    classDef c14 fill:#f9fbe7,stroke:#827717,color:#000,stroke-width:2px
+    classDef c15 fill:#fff8e1,stroke:#ff6f00,color:#000,stroke-width:2px
+
+
+
+
 
     CALL["Agent tool call<br/>Bash · PowerShell · Write · Edit"] --> HOOK["PreToolUse hook → adlc guard"]
     HOOK --> KIND{"What is it?"}
     KIND -->|"shell command"| STRIP["Read the command without quoted arguments and heredoc bodies<br/>A note that mentions git commit is not a commit<br/>bash -c still counts"]
     STRIP --> ALWAYS{"force-push · --no-verify · reset --hard<br/>stash · branch -D · gh pr merge · prod deploy<br/>or a command that prints a secret?"}
-    ALWAYS -->|"yes"| D1["DENY GRD-002 / GRD-006"]:::deny
+    ALWAYS -->|"yes"| D1["DENY GRD-002 / GRD-006"]
     ALWAYS -->|"no"| SHIP{"git commit · git push · gh pr create?"}
-    SHIP -->|"no"| A1["ALLOW"]:::allow
-    SHIP -->|"yes"| GATES["Active task at the right state,<br/>its gates pass, commit signed off,<br/>PR title has the tracker key"]:::gate
-    GATES -->|"all hold"| A2["ALLOW"]:::allow
-    GATES -->|"any fails"| D2["DENY GRD-003 / 005 / 009 + the failing gate"]:::deny
+    SHIP -->|"no"| A1["ALLOW"]
+    SHIP -->|"yes"| GATES["Active task at the right state,<br/>its gates pass, commit signed off,<br/>PR title has the tracker key"]
+    GATES -->|"all hold"| A2["ALLOW"]
+    GATES -->|"any fails"| D2["DENY GRD-003 / 005 / 009 + the failing gate"]
     KIND -->|"file write"| WHERE{"Inside a git checkout<br/>or the session folder?"}
-    WHERE -->|"no: agent memory, temp scratchpad"| A3["ALLOW"]:::allow
+    WHERE -->|"no: agent memory, temp scratchpad"| A3["ALLOW"]
     WHERE -->|"yes"| SCOPE{"Path in scope.approved_paths<br/>(or a scope_change grant)?"}
-    SCOPE -->|"yes"| A4["ALLOW"]:::allow
-    SCOPE -->|"no"| D3["DENY GRD-004"]:::deny
+    SCOPE -->|"yes"| A4["ALLOW"]
+    SCOPE -->|"no"| D3["DENY GRD-004"]
+    class CALL c0
+    class HOOK c1
+    class KIND c2
+    class STRIP c3
+    class ALWAYS c4
+    class D1 c5
+    class SHIP c6
+    class A1 c7
+    class GATES c8
+    class A2 c9
+    class D2 c10
+    class WHERE c11
+    class A3 c12
+    class SCOPE c13
+    class A4 c14
+    class D3 c15
+    linkStyle 0 stroke:#1565c0,stroke-width:3px
+    linkStyle 1 stroke:#2e7d32,stroke-width:3px
+    linkStyle 2 stroke:#e65100,stroke-width:3px
+    linkStyle 3 stroke:#6a1b9a,stroke-width:3px
+    linkStyle 4 stroke:#00838f,stroke-width:3px
+    linkStyle 5 stroke:#c62828,stroke-width:3px
+    linkStyle 6 stroke:#4527a0,stroke-width:3px
+    linkStyle 7 stroke:#ef6c00,stroke-width:3px
+    linkStyle 8 stroke:#00695c,stroke-width:3px
+    linkStyle 9 stroke:#ad1457,stroke-width:3px
+    linkStyle 10 stroke:#0277bd,stroke-width:3px
+    linkStyle 11 stroke:#558b2f,stroke-width:3px
+    linkStyle 12 stroke:#d84315,stroke-width:3px
+    linkStyle 13 stroke:#283593,stroke-width:3px
+    linkStyle 14 stroke:#00897b,stroke-width:3px
 ```
 
-## Turn ADLC Framework on for a module in Cursor
+## <span style="background:#fce4ec;color:#880e4f;border-left:8px solid #880e4f;padding:3px 12px;border-radius:6px">Turn ADLC Framework on for a module in Cursor</span>
 
 Cursor has no plugin marketplace, so the module carries a small bootstrap that does the plugin's job. Commit the three
 files of [`templates/module-cursor/`](templates/module-cursor/) into the module:
@@ -226,7 +235,7 @@ records in `.adlc-work/`.
 Offline or without git the hooks allow everything and the session says ADLC Framework is unavailable. If the cached ADLC Framework
 fails to run (e.g. PyYAML missing), shell and write actions ask the user instead of being blocked.
 
-## Quick start for a new user
+## <span style="background:#ede7f6;color:#4a148c;border-left:8px solid #4a148c;padding:3px 12px;border-radius:6px">Quick start for a new user</span>
 
 1. **Get ADLC Framework** (one time): copy or clone this folder, then run the setup script from inside `adlc/`:
 
@@ -258,12 +267,13 @@ fails to run (e.g. PyYAML missing), shell and write actions ask the user instead
 - **Add to an existing PR:** `Feature for inji-verify: <story key> <description>. Push it to the existing PR
   inji/inji-verify#2460 (do not open a new PR).` - the agent then works on that PR's branch (orchestrator step 4b).
 
-## Contents
-- [What's new in 0.8.0](#whats-new-in-080)
+## <span style="background:#e0f7fa;color:#006064;border-left:8px solid #006064;padding:3px 12px;border-radius:6px">Contents</span>
 - [Why ADLC Framework on Cursor or Claude](#why-adlc-framework-on-cursor-or-claude)
-- [How you start it (Cursor, Claude or terminal)](#how-you-start-it-cursor-claude-or-terminal)
+- [How you start it (Cursor, Claude or terminal)](#how-you-start-it-cursor-claude-or-terminal) · [Set the model for each stage](#set-the-model-for-each-stage)
 - [1.3.0: handoff, a bug list, and an optional screen](#130-handoff-a-bug-list-and-an-optional-screen)
 - [1.4.0: which ADLC checked a gate](#140-which-adlc-checked-a-gate)
+- [1.4.1: independent gate checks run together](#141-independent-gate-checks-run-together)
+- [1.6.0: a slow path blocks review](#160-a-slow-path-blocks-review)
 1. [What it is (and is not)](#1-what-it-is-and-is-not)
 2. [Architecture](#2-architecture)
 3. [The workflow](#3-the-workflow)
@@ -286,7 +296,7 @@ fails to run (e.g. PyYAML missing), shell and write actions ask the user instead
 
 ---
 
-## How you start it (Cursor, Claude or terminal)
+## <span style="background:#fff8e1;color:#f57f17;border-left:8px solid #f57f17;padding:3px 12px;border-radius:6px">How you start it (Cursor, Claude or terminal)</span>
 
 ADLC Framework is two layers. They are not started the same way.
 
@@ -301,11 +311,26 @@ There is **no** command that walks Story → tests → PR by itself. `python -m 
 
 ```mermaid
 flowchart LR
-  T["1 · Terminal once<br/>pip · pytest · adlc tools<br/>install.py --platform …"]
-  A["2 · Cursor or Claude Code<br/>describe the story or bug"]
-  H["3 · You approve<br/>base branch · design · commit · push · PR"]
-  R["4 · Rails<br/>guard + git hooks refuse a skip"]
-  T --> A --> H --> R
+    classDef c0 fill:#e3f2fd,stroke:#0d47a1,color:#000,stroke-width:2px
+    classDef c1 fill:#e8f5e9,stroke:#1b5e20,color:#000,stroke-width:2px
+    classDef c2 fill:#fff3e0,stroke:#e65100,color:#000,stroke-width:2px
+    classDef c3 fill:#fce4ec,stroke:#880e4f,color:#000,stroke-width:2px
+
+
+
+
+    T["1 · Terminal once<br/>pip · pytest · adlc tools<br/>install.py --platform …"]
+    A["2 · Cursor or Claude Code<br/>describe the story or bug"]
+    H["3 · You approve<br/>base branch · design · commit · push · PR"]
+    R["4 · Rails<br/>guard + git hooks refuse a skip"]
+    T --> A --> H --> R
+    class T c0
+    class A c1
+    class H c2
+    class R c3
+    linkStyle 0 stroke:#1565c0,stroke-width:3px
+    linkStyle 1 stroke:#2e7d32,stroke-width:3px
+    linkStyle 2 stroke:#e65100,stroke-width:3px
 ```
 
 | You open | Starts the crew? | What you do | What is enforced |
@@ -321,19 +346,82 @@ flowchart LR
 1. **Terminal (once per machine / workspace):** from `adlc/`, run `scripts\setup.bat cursor D:\work\mosip`
    or `./scripts/setup.sh claude ~/work/mosip` (Python deps, validator tests, `adlc tools`, adapter).
    Then `python -m adlc cold-start` must PASS. The script does not start the crew.
-2. **Cursor or Claude Code:** `Fix MOSIP-38854 in pre-registration: <symptom>.` (or a feature / test-automation template).
-3. **You:** answer ambiguities; name the upstream base branch; approve design, commit, push and PR when asked.
-4. **Rails:** if the model skips `adlc manifest`, the hook or git hook still refuses the commit or push.
+2. **Set the model for each stage** if you do not want the strongest model on every state. See [Set the model for each stage](#set-the-model-for-each-stage). Leave it unset and every state uses `opus`.
+3. **Cursor or Claude Code:** `Fix MOSIP-38854 in pre-registration: <symptom>.` (or a feature / test-automation template).
+4. **You:** answer ambiguities; name the upstream base branch; approve design, commit, push and PR when asked.
+5. **Rails:** if the model skips `adlc manifest`, the hook or git hook still refuses the commit or push.
 
 Install **one** platform adapter on the workspace you actually use (Cursor *or* Claude). Add `--platform generic` as well if you want git hooks in the module repo so a commit from any tool (or a human) hits the same rails.
 
+### <span style="background:#e0f7fa;color:#006064;border-bottom:3px solid #006064;padding:1px 8px;border-radius:4px">Set the model for each stage</span>
+
+`core/models.yaml` is the framework default. Every state is `top`, and `top` is the model id `opus`. The same default is on every specialist contract (`model: opus`). A module does not change that file. It overrides one state at a time in its own `<module>/.adlc/models.yaml`, before the task starts. `adlc models`, run from the module checkout, prints the same table with `(default)` or the id you set.
+
+| State | Default model |
+|---|---|
+| `S0_BOOTSTRAP_CHECK` | `opus` |
+| `INTAKE` | `opus` |
+| `INPUT_VALIDATION` | `opus` |
+| `REQUIREMENT_ANALYSIS` | `opus` |
+| `ACCEPTANCE_REVIEW` | `opus` |
+| `IMPACT_ANALYSIS` | `opus` |
+| `DESIGN` | `opus` |
+| `TESTCASE_DESIGN` | `opus` |
+| `TESTCASE_REVIEW` | `opus` |
+| `IMPLEMENTATION_PLAN` | `opus` |
+| `GITHUB_PLANNING` | `opus` |
+| `REPO_READY` | `opus` |
+| `IMPLEMENTATION` | `opus` |
+| `DETERMINISTIC_VALIDATION` | `opus` |
+| `UNIT_INTEGRATION_TEST` | `opus` |
+| `IMPLEMENTATION_REVIEW` | `opus` |
+| `FRESH_CONTEXT_REVIEW` | `opus` |
+| `SYSTEM_TEST_EXECUTION` | `opus` |
+| `FAILURE_TRIAGE` | `opus` |
+| `QUALITY_GATE` | `opus` |
+| `COMMIT_PR` | `opus` |
+| `PR_CLOSEOUT` | `opus` |
+| `RELEASE_READINESS` | `opus` |
+| `AUTHORIZED_DEPLOYMENT` | `opus` |
+| `POST_DEPLOYMENT_VALIDATION` | `opus` |
+| `KNOWLEDGE_UPDATE` | `opus` |
+| `FINAL_REPORT` | `opus` |
+| `DONE` | `opus` |
+| `WAITING_FOR_USER` | `opus` |
+| `S_ESCALATE` | `opus` |
+| `BLOCKED` | `opus` |
+
+**Override a default.** The override is per module and stays for later tasks in that checkout. A state you do not name keeps `opus`. From the module checkout:
+
+```bash
+adlc models
+adlc models set --state IMPLEMENTATION --model sonnet
+adlc models set --state TESTCASE_DESIGN --model haiku
+```
+
+Run `adlc models` again. The lines you set no longer say `(default)`. From another directory, add `--repo <path to the module checkout>`.
+
+Three names map to a model id: `top` is `opus`, `mid` is `sonnet`, `small` is `haiku`. Any other value is stored as the model id itself, for example `gpt-5.4`. The state must be one of the names in the table. An unknown state is refused (MDL-001).
+
+The command writes only the states you set:
+
+```yaml
+states:
+  IMPLEMENTATION: sonnet
+  TESTCASE_DESIGN: haiku
+```
+
+To put a state back on the default, delete its line from `<module>/.adlc/models.yaml`. Deleting the file puts every state back on `opus`.
+
+`adlc status` prints the model for the current state, after the override. On Cursor, switch this chat to that model before the state starts. On Claude, the specialist for that state is spawned on that model. An L3 or L4 task still uses `opus` for a state the file does not name. A state you set keeps the model you wrote, including on L3 and L4.
+
 ---
 
-## 1.3.0: handoff, a bug list, and an optional screen
+## <span style="background:#fbe9e7;color:#bf360c;border-left:8px solid #bf360c;padding:3px 12px;border-radius:6px">1.3.0: handoff, a bug list, and an optional screen</span>
 
 Cursor and Claude remain the way a task is done. The commands below record the same gates and the same approvals. A task recorded before 1.3.0 is not held to the handoff. Rule text is in [CHANGELOG.md](CHANGELOG.md).
 
-### Handoff and facts
+### <span style="background:#e8f5e9;color:#1b5e20;border-bottom:3px solid #1b5e20;padding:1px 8px;border-radius:4px">Handoff and facts</span>
 
 A task on 1.3.0 writes `packets/HANDOFF.md` before it leaves a state, except the first leave from INTAKE. The file has seven sections: Objective, Done, Decisions, Files, Checks, Open, Next, and it names the current state (HND-001). `adlc status` prints that handoff and a facts block: repo, branch, approved paths, and the approvals on record (STS-004, HND-003).
 
@@ -344,19 +432,19 @@ adlc housekeeping --id <id>          # missing handoff, a finding with no later 
 
 At PR closeout the handoff blocks. A finding with no later home, and a missing `usage.json`, warn (CLS-001).
 
-### An exception stays as it was approved
+### <span style="background:#fff3e0;color:#e65100;border-bottom:3px solid #e65100;padding:1px 8px;border-radius:4px">An exception stays as it was approved</span>
 
 An exception stores `bound_sha256` of the fields that grant it. A later edit of those fields does not apply until a person records the exception again. A record written before 1.3.0, with no hash, still applies.
 
-### Frozen files
+### <span style="background:#fce4ec;color:#880e4f;border-bottom:3px solid #880e4f;padding:1px 8px;border-radius:4px">Frozen files</span>
 
 `.adlc/module.yaml` may list `frozen` globs. A write to a matching file that already exists on the task's base commit is refused (GRD-022), including inside `approved_paths`. A file this branch added stays editable. The way through is a live exception on gate `frozen_file` whose scope names the path.
 
-### Habits and a ledger
+### <span style="background:#ede7f6;color:#4a148c;border-bottom:3px solid #4a148c;padding:1px 8px;border-radius:4px">Habits and a ledger</span>
 
 `adlc usage` counts whole-file reads and shell writes. Either count above zero is a warning (USE-020). It does not block. `adlc usage --ledger` sums `usage.json` across tasks into weighted tokens and model names, with no message text (USE-021). It does not add a second token cap.
 
-### Optional screen
+### <span style="background:#e0f7fa;color:#006064;border-bottom:3px solid #006064;padding:1px 8px;border-radius:4px">Optional screen</span>
 
 `adlc ui` opens `http://127.0.0.1:8765/` on this machine. The page lists tasks, shows what blocks the next move, and records an approval or a transition through the same commands a terminal would run. It listens on this machine only. The screen uses the MOSIP mark, the wave, and the navy and orange colors from the identity deck.
 
@@ -368,7 +456,7 @@ adlc ui --no-open       # print the address only
 adlc ui --port 8765
 ```
 
-### A list of Jira bugs
+### <span style="background:#fff8e1;color:#f57f17;border-bottom:3px solid #f57f17;padding:1px 8px;border-radius:4px">A list of Jira bugs</span>
 
 One Jira is one task and one pull request. The queue does not walk the crew, does not approve commit, push, or the pull request, and does not move a workflow state.
 
@@ -402,7 +490,7 @@ adlc task worktree --id MOSIP-11 --base upstream/develop --branch bug/MOSIP-11
 
 Then open that worktree in Cursor or Claude and play the bug the same way as a single bug-fix. When `gh pr create` has printed a URL, record it with `queue pr`. That stores the URL and then runs the same check as `queue next`: when this bug is not blocked, the following bug becomes current. A blocked bug is parked instead, and the next one stays open.
 
-### The same repository is read once
+### <span style="background:#fbe9e7;color:#bf360c;border-bottom:3px solid #bf360c;padding:1px 8px;border-radius:4px">The same repository is read once</span>
 
 Every queued bug gets `packets/REPO.md`. `adlc status` prints it in the facts block.
 
@@ -416,17 +504,98 @@ Reproduction, tests, and gates for that bug still run. The shared note replaces 
 
 The queue file is `.adlc-work/bug-queue.json` (or beside the tasks directory when `ADLC_TASKS` points somewhere else). It records the order, which bug is current, which are parked, the repo path, and the commit the note was taken at.
 
-## 1.4.0: which ADLC checked a gate
+## <span style="background:#f1f8e9;color:#33691e;border-left:8px solid #33691e;padding:3px 12px;border-radius:6px">1.4.0: which ADLC checked a gate</span>
 
-`adlc gates refresh` writes `checker_version` on the gate it records. At COMMIT_PR, a PASS on a bound or tree gate counts only when that version is this ADLC's minor version or newer (MAN-020). A PASS from an older minor, or from before this field existed, waits for `adlc gates refresh`. A patch of the same minor version does not. The version is not part of `entry_hash`, so an older ADLC still accepts the record. A version whose seal does not match is ignored. A copy that cannot read its own version does not accept the pass.
+> [!IMPORTANT]
+> A PASS from an older ADLC minor, or from before `checker_version` existed, does not count at COMMIT_PR until `adlc gates refresh` records it again (MAN-020).
+
+`adlc gates refresh` writes `checker_version` on the gate it records. At COMMIT_PR, a PASS on a bound or tree gate counts only when that version is this ADLC's minor version or newer. A patch of the same minor version does not. The version is not part of `entry_hash`, so an older ADLC still accepts the record. A version whose seal does not match is ignored. A copy that cannot read its own version does not accept the pass.
 
 For a module with `api-test/`, refresh does not re-run `deterministic_validation`. A PASS checked at the current HEAD keeps its result and receives this checker version. A checkout that has moved is recorded NOT_RUN.
 
 A required gate that this module has no runner, command, or agent for is named in the finding: this module has no check for it (MAN-012). The move stops.
 
+## <span style="background:#f3e5f5;color:#6a1b9a;border-left:8px solid #6a1b9a;padding:3px 12px;border-radius:6px">1.4.1: independent gate checks run together</span>
+
+The stage order is the same. What changed is the wait between read-only gates. This ships in 1.6.0, with the loop and latency checks in [1.6.0](#160-a-slow-path-blocks-review).
+
+> [!TIP]
+> Coding standards, robustness, requirement-fit, test-integrity, diff-coverage, secrets, and change-scope run together, up to four at a time.
+
+> [!WARNING]
+> A build, a `--rerun` of a unit suite, and system tests stay one command at a time. The base suite finishes before the branch suite. `deterministic_validation` runs after the checks it reads.
+
+```mermaid
+flowchart TB
+    classDef c0 fill:#e3f2fd,stroke:#0d47a1,color:#000,stroke-width:2px
+    classDef c1 fill:#e8f5e9,stroke:#1b5e20,color:#000,stroke-width:2px
+    classDef c2 fill:#fff3e0,stroke:#e65100,color:#000,stroke-width:2px
+    classDef c3 fill:#fce4ec,stroke:#880e4f,color:#000,stroke-width:2px
+    classDef c4 fill:#ede7f6,stroke:#4a148c,color:#000,stroke-width:2px
+    classDef c5 fill:#e0f7fa,stroke:#006064,color:#000,stroke-width:2px
+    classDef c6 fill:#fff8e1,stroke:#f57f17,color:#000,stroke-width:2px
+    classDef c7 fill:#fbe9e7,stroke:#bf360c,color:#000,stroke-width:2px
+    classDef c8 fill:#f1f8e9,stroke:#33691e,color:#000,stroke-width:2px
+    classDef c9 fill:#f3e5f5,stroke:#6a1b9a,color:#000,stroke-width:2px
+
+
+
+
+
+    UNIT["Unit run and the format/lint record<br/>finish first"]
+    UNIT --> PAR
+    subgraph PAR["adlc gates refresh --state DETERMINISTIC_VALIDATION"]
+        direction LR
+        CS["coding-standards"]
+        RB["robustness"]
+        RF["requirement-fit"]
+        TI["test-integrity"]
+    end
+    PAR --> DET["deterministic_validation"]
+    DET --> DIFF["adlc gates refresh --state UNIT_INTEGRATION_TEST<br/>diff-coverage"]
+    RERUN["--rerun of a build or unit suite<br/>one at a time, before the reads"]
+    SYS["System tests and base-then-branch<br/>stay one after another"]
+    class UNIT c0
+    class PAR c1
+    class CS c2
+    class RB c3
+    class RF c4
+    class TI c5
+    class DET c6
+    class DIFF c7
+    class RERUN c8
+    class SYS c9
+    linkStyle 0 stroke:#1565c0,stroke-width:3px
+    linkStyle 1 stroke:#2e7d32,stroke-width:3px
+    linkStyle 2 stroke:#e65100,stroke-width:3px
+```
+
+Each block has its own color. Each arrow has its own color.
+
+During implementation, after the unit run and the format/lint record:
+
+```bash
+adlc gates refresh --manifest <task-manifest.json> --state DETERMINISTIC_VALIDATION
+adlc gates refresh --manifest <task-manifest.json> --state UNIT_INTEGRATION_TEST
+```
+
+The first records coding-standards, robustness, requirement-fit, and test-integrity together, then deterministic validation. The second records diff-coverage. Leave `--all` for the quality gate. Earlier, it also records suites that have not run. One failing gate can be repeated with its own command. The refresh result names which one.
+
 ---
 
-## 1. What it is (and is not)
+## <span style="background:#ffebee;color:#b71c1c;border-left:8px solid #b71c1c;padding:3px 12px;border-radius:6px">1.6.0: a slow path blocks review</span>
+
+There is still no separate performance phase. The check sits on the gates the task already runs.
+
+A repository, jdbc, or entity-manager call added inside a `for`, `while`, or `forEach` fails robustness (ROB-008). The fix is to load the rows once before the loop. A person can approve that one line.
+
+When an acceptance criterion is an nfr and states a time or latency limit, it needs the file that implements it and a test whose recorded result is PASS (TRC-011). The same limit written as an ordinary criterion fails acceptance review (REQ-008). A story that says nothing about speed does not grow this check. An nfr that is not a speed limit, such as audit retention, still only warns when it has no code link.
+
+Onboarding warns until `.adlc/module.yaml` names a person for commit, push, the pull request, and design (ONB-008). Every state starts on `opus`. Set another model per state before the run with `adlc models set` ([Set the model for each stage](#set-the-model-for-each-stage)). On Cursor, one chat lasts until the fresh-context review, and `adlc usage` stops the task when the wall-clock budget is passed. A non-production deploy needs `packets/rollback.md` with a `previous:` image or version (RLB-001). Leaving post-deployment needs a passing smoke record, `evidence/post-deploy.json` (PDT-001). Production deploy stays refused. A system test on a laptop or a branch namespace needs the health URL that branch serves (BEV-006).
+
+---
+
+## <span style="background:#e1f5fe;color:#01579b;border-left:8px solid #01579b;padding:3px 12px;border-radius:6px">1. What it is (and is not)</span>
 
 **It is** a repository of rules, contracts and scripts that any AI coding tool (Claude Code, Cursor, others) follows. A task
 (a story, a bug, an upgrade) goes through a fixed state machine. At every step it:
@@ -451,12 +620,28 @@ It drives the tools the team already has:
 
 ---
 
-## 2. Architecture
+## <span style="background:#ffebee;color:#b71c1c;border-left:8px solid #b71c1c;padding:3px 12px;border-radius:6px">2. Architecture</span>
 
-### 2.1 Layers
+### <span style="background:#f1f8e9;color:#33691e;border-bottom:3px solid #33691e;padding:1px 8px;border-radius:4px">2.1 Layers</span>
 
 ```mermaid
 flowchart TB
+    classDef c0 fill:#e3f2fd,stroke:#0d47a1,color:#000,stroke-width:2px
+    classDef c1 fill:#e8f5e9,stroke:#1b5e20,color:#000,stroke-width:2px
+    classDef c2 fill:#fff3e0,stroke:#e65100,color:#000,stroke-width:2px
+    classDef c3 fill:#fce4ec,stroke:#880e4f,color:#000,stroke-width:2px
+    classDef c4 fill:#ede7f6,stroke:#4a148c,color:#000,stroke-width:2px
+    classDef c5 fill:#e0f7fa,stroke:#006064,color:#000,stroke-width:2px
+    classDef c6 fill:#fff8e1,stroke:#f57f17,color:#000,stroke-width:2px
+    classDef c7 fill:#fbe9e7,stroke:#bf360c,color:#000,stroke-width:2px
+    classDef c8 fill:#f1f8e9,stroke:#33691e,color:#000,stroke-width:2px
+    classDef c9 fill:#f3e5f5,stroke:#6a1b9a,color:#000,stroke-width:2px
+    classDef c10 fill:#e1f5fe,stroke:#01579b,color:#000,stroke-width:2px
+
+
+
+
+
     U["Engineer / Product owner<br/>asks · answers · approves"]
     ADP["Platform adapter<br/>Claude Code skill + adlc-* subagents · Cursor rule · generic ENTRY.md"]
     subgraph CORE["ADLC Framework core (this repository)"]
@@ -480,9 +665,30 @@ flowchart TB
     V --> EXT
     O --> OUT
     O --> T
+    class U c0
+    class ADP c1
+    class CORE c2
+    class O c3
+    class POL c4
+    class AG c5
+    class KN c6
+    class V c7
+    class EXT c8
+    class OUT c9
+    class T c10
+    linkStyle 0 stroke:#1565c0,stroke-width:3px
+    linkStyle 1 stroke:#2e7d32,stroke-width:3px
+    linkStyle 2 stroke:#e65100,stroke-width:3px
+    linkStyle 3 stroke:#6a1b9a,stroke-width:3px
+    linkStyle 4 stroke:#00838f,stroke-width:3px
+    linkStyle 5 stroke:#c62828,stroke-width:3px
+    linkStyle 6 stroke:#4527a0,stroke-width:3px
+    linkStyle 7 stroke:#ef6c00,stroke-width:3px
+    linkStyle 8 stroke:#00695c,stroke-width:3px
+    linkStyle 9 stroke:#ad1457,stroke-width:3px
 ```
 
-### 2.2 Component boundaries
+### <span style="background:#f3e5f5;color:#6a1b9a;border-bottom:3px solid #6a1b9a;padding:1px 8px;border-radius:4px">2.2 Component boundaries</span>
 
 | Component | Owns | Must not |
 |---|---|---|
@@ -493,9 +699,10 @@ flowchart TB
 | Knowledge | Versioned, evidence-labelled facts (Verified / Inferred / Unknown) | Present an unverified claim as fact |
 | Human | Answers, approvals, exceptions, production actions | — |
 
-### 2.3 One task, end to end
+### <span style="background:#e1f5fe;color:#01579b;border-bottom:3px solid #01579b;padding:1px 8px;border-radius:4px">2.3 One task, end to end</span>
 
 ```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'actorBkg': '#fff3e0', 'actorBorder': '#e65100', 'actorTextColor': '#000', 'signalColor': '#1565c0', 'signalTextColor': '#0d47a1', 'noteBkgColor': '#e8f5e9', 'noteBorderColor': '#2e7d32', 'activationBkgColor': '#f3e5f5', 'activationBorderColor': '#6a1b9a'}}}%%
 sequenceDiagram
     autonumber
     actor H as Human
@@ -503,29 +710,41 @@ sequenceDiagram
     participant S as Specialists
     participant V as adlc
     participant GH as GitHub / Jira
+    rect rgb(227, 242, 253)
     H->>O: request (story, bug, upgrade ...)
     O->>V: tools (S0) - missing tool means stop with enable steps
     O->>O: INTAKE: task_type + risk tier, create manifest
+    end
+    rect rgb(232, 245, 233)
     O->>S: requirements, AC review, impact, design
     S-->>O: ACs, impact map, design (approval if material)
     O->>S: SDET designs tests from ACs (before code)
+    end
+    rect rgb(255, 243, 224)
     O->>H: base branch? (fork model)
     H-->>O: approval base_branch
+    end
+    rect rgb(243, 229, 245)
     O->>S: developer implements in worktree (approved paths only)
     O->>V: build · test-integrity · change-scope · secrets · diff-coverage · regression · trace
     O->>S: code review (ctx A), then fresh-context review (ctx B)
+    end
+    rect rgb(255, 235, 238)
     O->>V: manifest --to COMMIT_PR (every template gate PASS)
     O->>H: approve commit? / push + PR?
     H-->>O: approvals (single-use)
+    end
+    rect rgb(224, 242, 241)
     O->>GH: signed-off commit, push to fork, PR to upstream
     GH-->>O: CI events and review comments (app PR monitor)
     O->>O: PR_CLOSEOUT loop until CI green and no valid comment open
     O->>H: final report + token usage per stage and step
+    end
 ```
 
 ---
 
-## 3. The workflow
+## <span style="background:#e8eaf6;color:#1a237e;border-left:8px solid #1a237e;padding:3px 12px;border-radius:6px">3. The workflow</span>
 
 `core/workflow.yaml` is the single state machine (28 states). States are declared in **main-line order**.
 `adlc manifest <m> --to <STATE> [--apply]` is the only way state moves: it refuses illegal edges and unmet guards,
@@ -533,6 +752,19 @@ and records every transition with a timestamp.
 
 ```mermaid
 flowchart TB
+    classDef c0 fill:#e3f2fd,stroke:#0d47a1,color:#000,stroke-width:2px
+    classDef c1 fill:#e8f5e9,stroke:#1b5e20,color:#000,stroke-width:2px
+    classDef c2 fill:#fff3e0,stroke:#e65100,color:#000,stroke-width:2px
+    classDef c3 fill:#fce4ec,stroke:#880e4f,color:#000,stroke-width:2px
+    classDef c4 fill:#ede7f6,stroke:#4a148c,color:#000,stroke-width:2px
+    classDef c5 fill:#e0f7fa,stroke:#006064,color:#000,stroke-width:2px
+    classDef c6 fill:#fff8e1,stroke:#f57f17,color:#000,stroke-width:2px
+    classDef c7 fill:#fbe9e7,stroke:#bf360c,color:#000,stroke-width:2px
+
+
+
+
+
     P1["<b>1 · Intake and requirements</b><br/>S0_BOOTSTRAP_CHECK → INTAKE → INPUT_VALIDATION (tracker ticket)<br/>→ REQUIREMENT_ANALYSIS ⇄ ACCEPTANCE_REVIEW"]
     P2["<b>2 · Analysis, design, tests first</b><br/>IMPACT_ANALYSIS → DESIGN<br/>→ TESTCASE_DESIGN ⇄ TESTCASE_REVIEW"]
     P3["<b>3 · Plan and branch</b><br/>IMPLEMENTATION_PLAN → GITHUB_PLANNING → REPO_READY<br/>(approved paths · base branch asked)"]
@@ -548,6 +780,24 @@ flowchart TB
     FT -.->|"repair → IMPLEMENTATION"| P4
     P5 -.->|"gate failed / valid review comment → IMPLEMENTATION"| P4
     FT -->|"application · security · cap reached"| ESC
+    class P1 c0
+    class P2 c1
+    class P3 c2
+    class P4 c3
+    class FT c4
+    class P5 c5
+    class P6 c6
+    class ESC c7
+    linkStyle 0 stroke:#1565c0,stroke-width:3px
+    linkStyle 1 stroke:#2e7d32,stroke-width:3px
+    linkStyle 2 stroke:#e65100,stroke-width:3px
+    linkStyle 3 stroke:#6a1b9a,stroke-width:3px
+    linkStyle 4 stroke:#00838f,stroke-width:3px
+    linkStyle 5 stroke:#c62828,stroke-width:3px
+    linkStyle 6 stroke:#4527a0,stroke-width:3px
+    linkStyle 7 stroke:#ef6c00,stroke-width:3px
+    linkStyle 8 stroke:#00695c,stroke-width:3px
+    linkStyle 9 stroke:#ad1457,stroke-width:3px
 ```
 
 Dashed arrows are loop-backs. From any state the orchestrator can also go to:
@@ -584,7 +834,7 @@ Dashed arrows are loop-backs. From any state the orchestrator can also go to:
 
 ---
 
-## 4. Task types
+## <span style="background:#e0f2f1;color:#004d40;border-left:8px solid #004d40;padding:3px 12px;border-radius:6px">4. Task types</span>
 
 Each task type is a **template**: a projection of the one graph, never a second orchestrator (ADR-0004). `path` lists the
 states the type walks. An edge into a skipped state collapses forward along the main line; a loop-back into a skipped
@@ -592,16 +842,28 @@ state is dropped. Templates add guards and list `required_gates`.
 
 ```mermaid
 flowchart LR
-    classDef full fill:#e3f2fd,stroke:#1565c0,color:#000
-    classDef short fill:#e8f5e9,stroke:#2e7d32,color:#000
-    classDef merge fill:#fff8e1,stroke:#f9a825,color:#000
+    classDef c0 fill:#e3f2fd,stroke:#0d47a1,color:#000,stroke-width:2px
+    classDef c1 fill:#e8f5e9,stroke:#1b5e20,color:#000,stroke-width:2px
+    classDef c2 fill:#fff3e0,stroke:#e65100,color:#000,stroke-width:2px
+    classDef c3 fill:#fce4ec,stroke:#880e4f,color:#000,stroke-width:2px
+    classDef c4 fill:#ede7f6,stroke:#4a148c,color:#000,stroke-width:2px
+
+
+
+
     R["Request"] --> SP{"adlc split"}
     SP --> FULL["Full path<br/>feature · bug-fix · refactor<br/>dependency-upgrade · database-migration<br/>test-automation · release"]
     SP --> SHORT["Short path<br/>bug-fix-fast · dev-tooling<br/>documentation · incident<br/>module-onboarding"]
     SP --> MERGE["service-consolidation<br/>one decision per clash"]
-    class FULL full
-    class SHORT short
-    class MERGE merge
+    class R c0
+    class SP c1
+    class FULL c2
+    class SHORT c3
+    class MERGE c4
+    linkStyle 0 stroke:#1565c0,stroke-width:3px
+    linkStyle 1 stroke:#2e7d32,stroke-width:3px
+    linkStyle 2 stroke:#e65100,stroke-width:3px
+    linkStyle 3 stroke:#6a1b9a,stroke-width:3px
 ```
 
 | Type | Tier | States | What is special | Required gates |
@@ -625,7 +887,7 @@ and can only be raised (MAN-013).
 
 ---
 
-## 5. Agents
+## <span style="background:#f9fbe7;color:#827717;border-left:8px solid #827717;padding:3px 12px;border-radius:6px">5. Agents</span>
 
 Contracts live in `agents/` (each has inputs, outputs, procedure, must-not rules and a permission profile). Every agent returns a
 `templates/agent-response.schema.json` block:
@@ -638,18 +900,64 @@ Folders are for people: the workflow and the installer find agents by `name:`.
 
 ```mermaid
 flowchart TB
-    O["orchestrator"] --> PO["product"]
-    O --> UX["ui-ux"]
-    O --> AR["architecture"]
-    O --> DV["development"]
-    O --> QA["qa"]
-    O --> RV["review"]
-    O --> SE["security"]
-    O --> OP["devops · operations"]
-    O --> KN["knowledge"]
+    classDef c0 fill:#e3f2fd,stroke:#0d47a1,color:#000,stroke-width:2px
+    classDef c1 fill:#e8f5e9,stroke:#1b5e20,color:#000,stroke-width:2px
+    classDef c2 fill:#fff3e0,stroke:#e65100,color:#000,stroke-width:2px
+    classDef c3 fill:#fce4ec,stroke:#880e4f,color:#000,stroke-width:2px
+    classDef c4 fill:#ede7f6,stroke:#4a148c,color:#000,stroke-width:2px
+    classDef c5 fill:#e0f7fa,stroke:#006064,color:#000,stroke-width:2px
+    classDef c6 fill:#fff8e1,stroke:#f57f17,color:#000,stroke-width:2px
+    classDef c7 fill:#fbe9e7,stroke:#bf360c,color:#000,stroke-width:2px
+    classDef c8 fill:#f1f8e9,stroke:#33691e,color:#000,stroke-width:2px
+    classDef c9 fill:#f3e5f5,stroke:#6a1b9a,color:#000,stroke-width:2px
+
+
+
+
+    O["orchestrator"]
+    PO["product"]
+    UX["ui-ux"]
+    AR["architecture"]
+    DV["development"]
+    QA["qa"]
+    RV["review"]
+    SE["security"]
+    OP["devops · operations"]
+    KN["knowledge"]
+    O --> PO
+    O --> UX
+    O --> AR
+    O --> DV
+    O --> QA
+    O --> RV
+    O --> SE
+    O --> OP
+    O --> KN
     QA -->|"tests from ACs, before code"| DV
     RV -->|"new context, source only"| DV
     SE -->|"security-tagged finding reopens security_review"| RV
+    class O c0
+    class PO c1
+    class UX c2
+    class AR c3
+    class DV c4
+    class QA c5
+    class RV c6
+    class SE c7
+    class OP c8
+    class KN c9
+    linkStyle 0 stroke:#1565c0,stroke-width:3px
+    linkStyle 1 stroke:#2e7d32,stroke-width:3px
+    linkStyle 2 stroke:#e65100,stroke-width:3px
+    linkStyle 3 stroke:#6a1b9a,stroke-width:3px
+    linkStyle 4 stroke:#00838f,stroke-width:3px
+    linkStyle 5 stroke:#c62828,stroke-width:3px
+    linkStyle 6 stroke:#4527a0,stroke-width:3px
+    linkStyle 7 stroke:#ef6c00,stroke-width:3px
+    linkStyle 8 stroke:#00695c,stroke-width:3px
+    linkStyle 9 stroke:#ad1457,stroke-width:3px
+    linkStyle 10 stroke:#0277bd,stroke-width:3px
+    linkStyle 11 stroke:#558b2f,stroke-width:3px
 ```
 
 | Role (folder) | Agent | States | Produces |
@@ -678,23 +986,49 @@ flowchart TB
 
 ---
 
-## 6. Quality gates
+## <span style="background:#fff8e1;color:#ff6f00;border-left:8px solid #ff6f00;padding:3px 12px;border-radius:6px">6. Quality gates</span>
 
 `core/quality-gates.yaml` defines the gates. Each gate's status goes in the manifest as `PASS | FAIL | BLOCKED | NOT_RUN | NOT_APPLICABLE | WAIVED`,
-with rationale, evidence and the commit it was checked at. A deterministic PASS also stores `inputs_hash` (and `checked_at_commit` when the checkout is known). `COMMIT_PR` refuses a PASS whose inputs or commit no longer match (MAN-020). `enforced_by: deterministic` means a command decides, not an agent.
+with rationale, evidence and the commit it was checked at. A deterministic PASS also stores `inputs_hash` (and `checked_at_commit` when the checkout is known). `COMMIT_PR` refuses a PASS whose inputs or commit no longer match (MAN-020). `enforced_by: deterministic` means a command decides, not an agent. From 1.4.0, a PASS on a bound or tree gate also stores `checker_version`, and COMMIT_PR accepts it when that minor version is current (MAN-020). From 1.6.0, `adlc gates refresh` runs the read-only gates for the selected state together, a repository call added inside a loop fails robustness, and a stated time or latency limit needs a passing test. See [1.4.0](#140-which-adlc-checked-a-gate), [1.4.1](#141-independent-gate-checks-run-together), and [1.6.0](#160-a-slow-path-blocks-review).
 
 ```mermaid
 flowchart LR
-    classDef stop fill:#fde2e1,stroke:#c0392b,color:#000
+    classDef c0 fill:#e3f2fd,stroke:#0d47a1,color:#000,stroke-width:2px
+    classDef c1 fill:#e8f5e9,stroke:#1b5e20,color:#000,stroke-width:2px
+    classDef c2 fill:#fff3e0,stroke:#e65100,color:#000,stroke-width:2px
+    classDef c3 fill:#fce4ec,stroke:#880e4f,color:#000,stroke-width:2px
+    classDef c4 fill:#ede7f6,stroke:#4a148c,color:#000,stroke-width:2px
+    classDef c5 fill:#e0f7fa,stroke:#006064,color:#000,stroke-width:2px
+    classDef c6 fill:#fff8e1,stroke:#f57f17,color:#000,stroke-width:2px
+    classDef c7 fill:#fbe9e7,stroke:#bf360c,color:#000,stroke-width:2px
+
+
+
+
     IN["Intake"] --> DES["Design gates"]
     DES --> BLD["Build and unit tests"]
     BLD --> REV["Two reviews"]
     REV --> SYS["System tests and regression"]
     SYS --> FR{"PASS still matches<br/>the inputs and the commit?"}
     FR -->|yes| PR["COMMIT_PR"]
-    FR -->|stale| RF["adlc gates refresh"]
+    FR -->|stale| RF["adlc gates refresh<br/>read-only gates together"]
     RF --> FR
-    class FR stop
+    class IN c0
+    class DES c1
+    class BLD c2
+    class REV c3
+    class SYS c4
+    class FR c5
+    class PR c6
+    class RF c7
+    linkStyle 0 stroke:#1565c0,stroke-width:3px
+    linkStyle 1 stroke:#2e7d32,stroke-width:3px
+    linkStyle 2 stroke:#e65100,stroke-width:3px
+    linkStyle 3 stroke:#6a1b9a,stroke-width:3px
+    linkStyle 4 stroke:#00838f,stroke-width:3px
+    linkStyle 5 stroke:#c62828,stroke-width:3px
+    linkStyle 6 stroke:#4527a0,stroke-width:3px
+    linkStyle 7 stroke:#ef6c00,stroke-width:3px
 ```
 
 | Stage | Gates |
@@ -715,10 +1049,24 @@ the test rig).
 
 ---
 
-## 7. Testing model
+## <span style="background:#e3f2fd;color:#0d47a1;border-left:8px solid #0d47a1;padding:3px 12px;border-radius:6px">7. Testing model</span>
 
 ```mermaid
 flowchart TB
+    classDef c0 fill:#e3f2fd,stroke:#0d47a1,color:#000,stroke-width:2px
+    classDef c1 fill:#e8f5e9,stroke:#1b5e20,color:#000,stroke-width:2px
+    classDef c2 fill:#fff3e0,stroke:#e65100,color:#000,stroke-width:2px
+    classDef c3 fill:#fce4ec,stroke:#880e4f,color:#000,stroke-width:2px
+    classDef c4 fill:#ede7f6,stroke:#4a148c,color:#000,stroke-width:2px
+    classDef c5 fill:#e0f7fa,stroke:#006064,color:#000,stroke-width:2px
+    classDef c6 fill:#fff8e1,stroke:#f57f17,color:#000,stroke-width:2px
+    classDef c7 fill:#fbe9e7,stroke:#bf360c,color:#000,stroke-width:2px
+    classDef c8 fill:#f1f8e9,stroke:#33691e,color:#000,stroke-width:2px
+    classDef c9 fill:#f3e5f5,stroke:#6a1b9a,color:#000,stroke-width:2px
+
+
+
+
     AC["Acceptance criteria<br/>(numbered, api: true when a caller can observe them)"]
     AC -->|"designed BEFORE code (independent oracle)"| TD["SDET test design"]
     subgraph DEV["Developer testing - UNIT_INTEGRATION_TEST"]
@@ -738,6 +1086,25 @@ flowchart TB
     COV --> REG
     TR --> REG
     REG --> TRC["trace: AC to code to test id to PASS"]
+    class AC c0
+    class TD c1
+    class DEV c2
+    class UT c3
+    class CT c4
+    class COV c5
+    class SYS c6
+    class TR c7
+    class REG c8
+    class TRC c9
+    linkStyle 0 stroke:#1565c0,stroke-width:3px
+    linkStyle 1 stroke:#2e7d32,stroke-width:3px
+    linkStyle 2 stroke:#e65100,stroke-width:3px
+    linkStyle 3 stroke:#6a1b9a,stroke-width:3px
+    linkStyle 4 stroke:#00838f,stroke-width:3px
+    linkStyle 5 stroke:#c62828,stroke-width:3px
+    linkStyle 6 stroke:#4527a0,stroke-width:3px
+    linkStyle 7 stroke:#ef6c00,stroke-width:3px
+    linkStyle 8 stroke:#00695c,stroke-width:3px
 ```
 
 | Layer | Who | Gate / validator | Rule |
@@ -761,13 +1128,32 @@ were added, those tests plus their producers are enough (`adlc scope` for TestRi
 
 ---
 
-### 7.1 SDET in every flow
+### <span style="background:#ffebee;color:#b71c1c;border-bottom:3px solid #b71c1c;padding:1px 8px;border-radius:4px">7.1 SDET in every flow</span>
 
 Every flow that changes product code runs through the SDET role: new behaviour gets automated system tests, and the existing
 TestRig suites prove nothing broke, before the PR. Steps are included or skipped per task type, never silently.
 
 ```mermaid
 flowchart TB
+    classDef c0 fill:#e3f2fd,stroke:#0d47a1,color:#000,stroke-width:2px
+    classDef c1 fill:#e8f5e9,stroke:#1b5e20,color:#000,stroke-width:2px
+    classDef c2 fill:#fff3e0,stroke:#e65100,color:#000,stroke-width:2px
+    classDef c3 fill:#fce4ec,stroke:#880e4f,color:#000,stroke-width:2px
+    classDef c4 fill:#ede7f6,stroke:#4a148c,color:#000,stroke-width:2px
+    classDef c5 fill:#e0f7fa,stroke:#006064,color:#000,stroke-width:2px
+    classDef c6 fill:#fff8e1,stroke:#f57f17,color:#000,stroke-width:2px
+    classDef c7 fill:#fbe9e7,stroke:#bf360c,color:#000,stroke-width:2px
+    classDef c8 fill:#f1f8e9,stroke:#33691e,color:#000,stroke-width:2px
+    classDef c9 fill:#f3e5f5,stroke:#6a1b9a,color:#000,stroke-width:2px
+    classDef c10 fill:#e1f5fe,stroke:#01579b,color:#000,stroke-width:2px
+    classDef c11 fill:#ffebee,stroke:#b71c1c,color:#000,stroke-width:2px
+    classDef c12 fill:#e8eaf6,stroke:#1a237e,color:#000,stroke-width:2px
+    classDef c13 fill:#e0f2f1,stroke:#004d40,color:#000,stroke-width:2px
+    classDef c14 fill:#f9fbe7,stroke:#827717,color:#000,stroke-width:2px
+
+
+
+
     S["Story / bug"] --> PO["PO: requirements + AC review<br/>(api / ui flags per AC)"]
     PO --> UX["UI/UX: screens, states, copy keys, accessibility<br/>(when a UI changes)"]
     UX --> AR["Architect: impact + design (approval)"]
@@ -786,6 +1172,39 @@ flowchart TB
     AFIX --> RUN
     BUG --> QG
     QG --> PR["Commit + PR (approvals) -> CI + review watch"]
+    class S c0
+    class PO c1
+    class UX c2
+    class AR c3
+    class TD c4
+    class DEV c5
+    class AUTO c6
+    class REV c7
+    class RUN c8
+    class QG c9
+    class TRI c10
+    class FIX c11
+    class BUG c12
+    class AFIX c13
+    class PR c14
+    linkStyle 0 stroke:#1565c0,stroke-width:3px
+    linkStyle 1 stroke:#2e7d32,stroke-width:3px
+    linkStyle 2 stroke:#e65100,stroke-width:3px
+    linkStyle 3 stroke:#6a1b9a,stroke-width:3px
+    linkStyle 4 stroke:#00838f,stroke-width:3px
+    linkStyle 5 stroke:#c62828,stroke-width:3px
+    linkStyle 6 stroke:#4527a0,stroke-width:3px
+    linkStyle 7 stroke:#ef6c00,stroke-width:3px
+    linkStyle 8 stroke:#00695c,stroke-width:3px
+    linkStyle 9 stroke:#ad1457,stroke-width:3px
+    linkStyle 10 stroke:#0277bd,stroke-width:3px
+    linkStyle 11 stroke:#558b2f,stroke-width:3px
+    linkStyle 12 stroke:#d84315,stroke-width:3px
+    linkStyle 13 stroke:#283593,stroke-width:3px
+    linkStyle 14 stroke:#00897b,stroke-width:3px
+    linkStyle 15 stroke:#f9a825,stroke-width:3px
+    linkStyle 16 stroke:#5e35b1,stroke-width:3px
+    linkStyle 17 stroke:#c0ca33,stroke-width:3px
 ```
 
 | Step | feature | bug-fix | refactor | dependency-upgrade | database-migration | test-automation | documentation | incident | release |
@@ -812,39 +1231,96 @@ flowchart TB
 - **PR links the ticket:** the title starts with the key and the body links the ticket; the hook refuses `gh pr create` / `gh pr edit --title|--body` otherwise (GRD-009).
 - **Where it can run:** an environment where CI deploys the PR image, or a local stack (the module's docker-compose or a local service run). MOSIP pack: options in `packs/mosip/tools.yaml` `branch_test_env`. Generic pack: the environment named in `test_plan.environment` and the module's own suite.
 
-### 7.2 Full regression: run, reuse, waive, fix or defer
+### <span style="background:#e8eaf6;color:#1a237e;border-bottom:3px solid #1a237e;padding:1px 8px;border-radius:4px">7.2 Full regression: run, reuse, waive, fix or defer</span>
 
 Every branch in this picture is **one question to the user** and **one command** that records the answer. Nothing is
 hand-edited in the manifest, and no decision is recorded once per failing test.
 
 ```mermaid
 flowchart TB
-    classDef ask fill:#fff8e1,stroke:#f9a825,color:#000
-    classDef cmd fill:#e3f2fd,stroke:#1565c0,color:#000
-    classDef ok fill:#e8f5e9,stroke:#2e7d32,color:#000
-    classDef stop fill:#fde2e1,stroke:#c0392b,color:#000
+    classDef c0 fill:#e3f2fd,stroke:#0d47a1,color:#000,stroke-width:2px
+    classDef c1 fill:#e8f5e9,stroke:#1b5e20,color:#000,stroke-width:2px
+    classDef c2 fill:#fff3e0,stroke:#e65100,color:#000,stroke-width:2px
+    classDef c3 fill:#fce4ec,stroke:#880e4f,color:#000,stroke-width:2px
+    classDef c4 fill:#ede7f6,stroke:#4a148c,color:#000,stroke-width:2px
+    classDef c5 fill:#e0f7fa,stroke:#006064,color:#000,stroke-width:2px
+    classDef c6 fill:#fff8e1,stroke:#f57f17,color:#000,stroke-width:2px
+    classDef c7 fill:#fbe9e7,stroke:#bf360c,color:#000,stroke-width:2px
+    classDef c8 fill:#f1f8e9,stroke:#33691e,color:#000,stroke-width:2px
+    classDef c9 fill:#f3e5f5,stroke:#6a1b9a,color:#000,stroke-width:2px
+    classDef c10 fill:#e1f5fe,stroke:#01579b,color:#000,stroke-width:2px
+    classDef c11 fill:#ffebee,stroke:#b71c1c,color:#000,stroke-width:2px
+    classDef c12 fill:#e8eaf6,stroke:#1a237e,color:#000,stroke-width:2px
+    classDef c13 fill:#e0f2f1,stroke:#004d40,color:#000,stroke-width:2px
+    classDef c14 fill:#f9fbe7,stroke:#827717,color:#000,stroke-width:2px
+    classDef c15 fill:#fff8e1,stroke:#ff6f00,color:#000,stroke-width:2px
+    classDef c16 fill:#e3f2fd,stroke:#0d47a1,color:#000,stroke-width:2px
+    classDef c17 fill:#e8f5e9,stroke:#1b5e20,color:#000,stroke-width:2px
 
-    START(["QUALITY_GATE: full_regression"]) --> Q1{"Run it at all?"}:::ask
-    Q1 -->|"no code changed (docs, coverage, markdown)<br/>or the user says skip"| W["regression-decision --waive<br/>--approver --reason [--repo --base]<br/>kind: no_code_change / user_waiver"]:::cmd
-    W --> PASSW["Gate accepted by an attributed exception<br/>(REG-007, MAN-012, COMMIT_PR guard)"]:::ok
-    Q1 -->|"yes"| Q2{"Recent full base run on<br/>this environment already?"}:::ask
-    Q2 -->|"yes: the user gives the report"| REUSE["regression --baseline &lt;their report&gt;<br/>--baseline-from-user --approver<br/>(REG-010 warns past 14 days)"]:::cmd
-    Q2 -->|"no"| BASE["adlc run on the base worktree<br/>--timeout --fail-on"]:::cmd
-    REUSE --> BR["adlc run on the branch worktree<br/>--timeout --fail-on"]:::cmd
+
+
+
+
+    START(["QUALITY_GATE: full_regression"]) --> Q1{"Run it at all?"}
+    Q1 -->|"no code changed (docs, coverage, markdown)<br/>or the user says skip"| W["regression-decision --waive<br/>--approver --reason [--repo --base]<br/>kind: no_code_change / user_waiver"]
+    W --> PASSW["Gate accepted by an attributed exception<br/>(REG-007, MAN-012, COMMIT_PR guard)"]
+    Q1 -->|"yes"| Q2{"Recent full base run on<br/>this environment already?"}
+    Q2 -->|"yes: the user gives the report"| REUSE["regression --baseline &lt;their report&gt;<br/>--baseline-from-user --approver<br/>(REG-010 warns past 14 days)"]
+    Q2 -->|"no"| BASE["adlc run on the base worktree<br/>--timeout --fail-on"]
+    REUSE --> BR["adlc run on the branch worktree<br/>--timeout --fail-on"]
     BASE --> BR
-    BR --> CMP["regression --baseline --candidate --out<br/>pairs each &lt;env&gt;-&lt;module&gt;-&lt;lang&gt; report<br/>copies them to evidence/reports/"]:::cmd
+    BR --> CMP["regression --baseline --candidate --out<br/>pairs each &lt;env&gt;-&lt;module&gt;-&lt;lang&gt; report<br/>copies them to evidence/reports/"]
     CMP --> RES{"New breaks?<br/>REG-001 / 002 / 009"}
-    RES -->|"none"| PASSR["full_regression PASS"]:::ok
-    RES -->|"yes"| Q3{"Ask once: fix them now,<br/>or raise a bug and continue?"}:::ask
-    Q3 -->|"fix"| FIX["regression-decision --fix<br/>→ approval regression_fix"]:::cmd
+    RES -->|"none"| PASSR["full_regression PASS"]
+    RES -->|"yes"| Q3{"Ask once: fix them now,<br/>or raise a bug and continue?"}
+    Q3 -->|"fix"| FIX["regression-decision --fix<br/>→ approval regression_fix"]
     FIX --> LOOP["QUALITY_GATE → IMPLEMENTATION<br/>(TRN-006 consumes the approval)<br/>repair, then run the branch again"]
     LOOP --> BR
     Q3 -->|"raise a bug"| BUG["defect-analyst raises ONE bug<br/>(approval create_application_bug)"]
-    BUG --> DEF["regression-decision --defer --bug KEY<br/>--record full-regression.json [--class]<br/>one exception covers every break + raised defect"]:::cmd
-    DEF --> RESCORE["regression ... --manifest &lt;m&gt; --out &lt;same record&gt;<br/>deferred cases APPROVED"]:::cmd
+    BUG --> DEF["regression-decision --defer --bug KEY<br/>--record full-regression.json [--class]<br/>one exception covers every break + raised defect"]
+    DEF --> RESCORE["regression ... --manifest &lt;m&gt; --out &lt;same record&gt;<br/>deferred cases APPROVED"]
     RESCORE --> PASSR
-    Q3 -->|"break caused by this change"| NODEF["Never deferred (RGD-003, MAN-014):<br/>fix it"]:::stop
+    Q3 -->|"break caused by this change"| NODEF["Never deferred (RGD-003, MAN-014):<br/>fix it"]
     NODEF --> FIX
+    class START c0
+    class Q1 c1
+    class W c2
+    class PASSW c3
+    class Q2 c4
+    class REUSE c5
+    class BASE c6
+    class BR c7
+    class CMP c8
+    class RES c9
+    class PASSR c10
+    class Q3 c11
+    class FIX c12
+    class LOOP c13
+    class BUG c14
+    class DEF c15
+    class RESCORE c16
+    class NODEF c17
+    linkStyle 0 stroke:#1565c0,stroke-width:3px
+    linkStyle 1 stroke:#2e7d32,stroke-width:3px
+    linkStyle 2 stroke:#e65100,stroke-width:3px
+    linkStyle 3 stroke:#6a1b9a,stroke-width:3px
+    linkStyle 4 stroke:#00838f,stroke-width:3px
+    linkStyle 5 stroke:#c62828,stroke-width:3px
+    linkStyle 6 stroke:#4527a0,stroke-width:3px
+    linkStyle 7 stroke:#ef6c00,stroke-width:3px
+    linkStyle 8 stroke:#00695c,stroke-width:3px
+    linkStyle 9 stroke:#ad1457,stroke-width:3px
+    linkStyle 10 stroke:#0277bd,stroke-width:3px
+    linkStyle 11 stroke:#558b2f,stroke-width:3px
+    linkStyle 12 stroke:#d84315,stroke-width:3px
+    linkStyle 13 stroke:#283593,stroke-width:3px
+    linkStyle 14 stroke:#00897b,stroke-width:3px
+    linkStyle 15 stroke:#f9a825,stroke-width:3px
+    linkStyle 16 stroke:#5e35b1,stroke-width:3px
+    linkStyle 17 stroke:#c0ca33,stroke-width:3px
+    linkStyle 18 stroke:#8d6e63,stroke-width:3px
+    linkStyle 19 stroke:#0097a7,stroke-width:3px
+    linkStyle 20 stroke:#1565c0,stroke-width:3px
 ```
 
 | Situation | Command | Records |
@@ -859,10 +1335,30 @@ reason instead. KM-COV-001 needed 23 separate exceptions for what is now one `--
 
 ---
 
-## 8. Failures, repairs and escalation
+## <span style="background:#e8f5e9;color:#1b5e20;border-left:8px solid #1b5e20;padding:3px 12px;border-radius:6px">8. Failures, repairs and escalation</span>
 
 ```mermaid
 flowchart TB
+    classDef c0 fill:#e3f2fd,stroke:#0d47a1,color:#000,stroke-width:2px
+    classDef c1 fill:#e8f5e9,stroke:#1b5e20,color:#000,stroke-width:2px
+    classDef c2 fill:#fff3e0,stroke:#e65100,color:#000,stroke-width:2px
+    classDef c3 fill:#fce4ec,stroke:#880e4f,color:#000,stroke-width:2px
+    classDef c4 fill:#ede7f6,stroke:#4a148c,color:#000,stroke-width:2px
+    classDef c5 fill:#e0f7fa,stroke:#006064,color:#000,stroke-width:2px
+    classDef c6 fill:#fff8e1,stroke:#f57f17,color:#000,stroke-width:2px
+    classDef c7 fill:#fbe9e7,stroke:#bf360c,color:#000,stroke-width:2px
+    classDef c8 fill:#f1f8e9,stroke:#33691e,color:#000,stroke-width:2px
+    classDef c9 fill:#f3e5f5,stroke:#6a1b9a,color:#000,stroke-width:2px
+    classDef c10 fill:#e1f5fe,stroke:#01579b,color:#000,stroke-width:2px
+    classDef c11 fill:#ffebee,stroke:#b71c1c,color:#000,stroke-width:2px
+    classDef c12 fill:#e8eaf6,stroke:#1a237e,color:#000,stroke-width:2px
+    classDef c13 fill:#e0f2f1,stroke:#004d40,color:#000,stroke-width:2px
+    classDef c14 fill:#f9fbe7,stroke:#827717,color:#000,stroke-width:2px
+    classDef c15 fill:#fff8e1,stroke:#ff6f00,color:#000,stroke-width:2px
+
+
+
+
     F["Failing test or red CI check"] --> FP["Capture evidence<br/>fingerprint = test id | assertion | status"]
     FP --> BASE{"Fails on the BASE too?"}
     BASE -->|"no, and the path runs through the task's diff"| CUC["CODE_UNDER_CHANGE"]
@@ -881,6 +1377,40 @@ flowchart TB
     REGB["Full regression: new breaks<br/>(base vs branch)"] --> ASK{"Ask the user once"}
     ASK -->|"fix (regression_fix)"| DL
     ASK -->|"raise a bug and defer"| DEFR["One bug, one exception<br/>for every break (7.2)"]
+    class F c0
+    class FP c1
+    class BASE c2
+    class CUC c3
+    class APP c4
+    class AUT c5
+    class ENV c6
+    class SPEC c7
+    class DL c8
+    class SL c9
+    class RERUN c10
+    class ESC c11
+    class HD c12
+    class REGB c13
+    class ASK c14
+    class DEFR c15
+    linkStyle 0 stroke:#1565c0,stroke-width:3px
+    linkStyle 1 stroke:#2e7d32,stroke-width:3px
+    linkStyle 2 stroke:#e65100,stroke-width:3px
+    linkStyle 3 stroke:#6a1b9a,stroke-width:3px
+    linkStyle 4 stroke:#00838f,stroke-width:3px
+    linkStyle 5 stroke:#c62828,stroke-width:3px
+    linkStyle 6 stroke:#4527a0,stroke-width:3px
+    linkStyle 7 stroke:#ef6c00,stroke-width:3px
+    linkStyle 8 stroke:#00695c,stroke-width:3px
+    linkStyle 9 stroke:#ad1457,stroke-width:3px
+    linkStyle 10 stroke:#0277bd,stroke-width:3px
+    linkStyle 11 stroke:#558b2f,stroke-width:3px
+    linkStyle 12 stroke:#d84315,stroke-width:3px
+    linkStyle 13 stroke:#283593,stroke-width:3px
+    linkStyle 14 stroke:#00897b,stroke-width:3px
+    linkStyle 15 stroke:#f9a825,stroke-width:3px
+    linkStyle 16 stroke:#5e35b1,stroke-width:3px
+    linkStyle 17 stroke:#c0ca33,stroke-width:3px
 ```
 
 - **Attempts:** one attempt is one distinct, evidence-based change followed by validation. Re-running unchanged code does not count. Counters reset only for a different fingerprint or a human-approved new investigation (ADR-0005).
@@ -889,16 +1419,14 @@ flowchart TB
 
 ---
 
-## 9. Git, PR and review comments
+## <span style="background:#fff3e0;color:#e65100;border-left:8px solid #e65100;padding:3px 12px;border-radius:6px">9. Git, PR and review comments</span>
 
 **Which task is active:** the rails judge one task at a time. Most specific first: `ADLC_TASK_MANIFEST`, the task whose
 worktree the session runs in, `adlc task activate --id <id>`, then the newest open manifest. `adlc task list` marks it,
 and every guard deny names it. Session scratchpads and temp folders are outside the rails (not a checkout in a temp folder).
 
 **Pausing and resuming:** `adlc resume <id>` in the new session prints everything it needs, and `adlc gates refresh`
-replaces per-task gate scripts. Neither uses the model, which is the main saving on mechanical work. For what remains, the
-specialists running validators and recording evidence can use a cheaper model through the `model:` field of their agent file.
-`core/models.yaml` names a tier (`top`, `mid`, `small`) per agent and per state. L3 and L4 risk escalate to `top`. The session brief starts with that tier. Token use per state is in `usage.md`, and `core/usage-budget.yaml` warns at `warn_ratio` before a
+replaces per-task gate scripts. The model for each state is set before the run ([Set the model for each stage](#set-the-model-for-each-stage)). Token use per state is in `usage.md`, and `core/usage-budget.yaml` warns at `warn_ratio` before a
 state goes over its cap.
 
 **Fork model** (ADR-0003, `adlc branch`):
@@ -920,6 +1448,18 @@ state goes over its cap.
 
 ```mermaid
 flowchart TB
+    classDef c0 fill:#e3f2fd,stroke:#0d47a1,color:#000,stroke-width:2px
+    classDef c1 fill:#e8f5e9,stroke:#1b5e20,color:#000,stroke-width:2px
+    classDef c2 fill:#fff3e0,stroke:#e65100,color:#000,stroke-width:2px
+    classDef c3 fill:#fce4ec,stroke:#880e4f,color:#000,stroke-width:2px
+    classDef c4 fill:#ede7f6,stroke:#4a148c,color:#000,stroke-width:2px
+    classDef c5 fill:#e0f7fa,stroke:#006064,color:#000,stroke-width:2px
+    classDef c6 fill:#fff8e1,stroke:#f57f17,color:#000,stroke-width:2px
+    classDef c7 fill:#fbe9e7,stroke:#bf360c,color:#000,stroke-width:2px
+
+
+
+
     PR["PR opened"] --> MON["Turn on monitoring<br/>app monitor, else one gh pr checks --watch,<br/>else the user confirms they will report"]
     MON --> EV{"event"}
     EV -->|"CI red"| FT["FAILURE_TRIAGE"]
@@ -930,13 +1470,31 @@ flowchart TB
     IM --> EV
     RP --> EV
     EV -->|"CI green and no valid comment open"| NEXT["next state"]
+    class PR c0
+    class MON c1
+    class EV c2
+    class FT c3
+    class CR c4
+    class IM c5
+    class RP c6
+    class NEXT c7
+    linkStyle 0 stroke:#1565c0,stroke-width:3px
+    linkStyle 1 stroke:#2e7d32,stroke-width:3px
+    linkStyle 2 stroke:#e65100,stroke-width:3px
+    linkStyle 3 stroke:#6a1b9a,stroke-width:3px
+    linkStyle 4 stroke:#00838f,stroke-width:3px
+    linkStyle 5 stroke:#c62828,stroke-width:3px
+    linkStyle 6 stroke:#4527a0,stroke-width:3px
+    linkStyle 7 stroke:#ef6c00,stroke-width:3px
+    linkStyle 8 stroke:#00695c,stroke-width:3px
+    linkStyle 9 stroke:#ad1457,stroke-width:3px
 ```
 
 No polling: monitoring events wake the session. Every event gets its own usage mark.
 
 ---
 
-## 10. Governance: tiers, approvals, independence
+## <span style="background:#fce4ec;color:#880e4f;border-left:8px solid #880e4f;padding:3px 12px;border-radius:6px">10. Governance: tiers, approvals, independence</span>
 
 | Tier | Behaviour | Examples |
 |---|---|---|
@@ -946,16 +1504,23 @@ No polling: monitoring events wake the session. Every event gets its own usage m
 | L3 Restricted | consequential action with explicit authorization and a checklist | DB migrations, non-production deploys |
 
 ```mermaid
+%%{init: {'theme': 'base', 'themeVariables': {'actorBkg': '#f3e5f5', 'actorBorder': '#6a1b9a', 'actorTextColor': '#000', 'signalColor': '#2e7d32', 'signalTextColor': '#1b5e20', 'noteBkgColor': '#fff3e0', 'noteBorderColor': '#e65100'}}}%%
 sequenceDiagram
     actor H as Human
     participant O as Orchestrator
     participant V as adlc
+    rect rgb(227, 242, 253)
     O->>H: tracker preview — parent and sub-tasks
     H->>V: approval add --targets
+    end
+    rect rgb(232, 245, 233)
     V-->>H: the finding ids this approval covers
     Note over V: a finding that appears later needs a new approval
+    end
+    rect rgb(255, 235, 238)
     O->>V: gh issue create
     V-->>O: refused until create_tracker_item is already recorded
+    end
 ```
 
 - **Approvals** (`core/permissions.yaml`): every outward or irreversible action needs one. That covers base branch, design, scope change, commit, push and PR, bug filing, tracker comments, migration review, deploy, escalation, and `worktree_exception` (work in the existing checkout). Each records the approver, reason, scope and timestamp, and is **consumed** by the transition that uses it. `adlc tracker preview` prints the parent and sub-tasks before a tracker write; `gh issue create` and `gh issue comment` are refused until that approval exists (GRD-017).
@@ -982,15 +1547,22 @@ These checks are enforced, not only written in the prompt:
 
 ---
 
-## 11. Validators (`adlc`)
+## <span style="background:#ede7f6;color:#4a148c;border-left:8px solid #4a148c;padding:3px 12px;border-radius:6px">11. Validators (`adlc`)</span>
 
 Run from `validators/`: `python -m adlc [--json] <command> ...`. Exit codes: **0 PASS · 1 FAIL · 2 NOT_RUN**. A crash is NOT_RUN, never PASS.
 
 ```mermaid
 flowchart TB
-    classDef rec fill:#e8f5e9,stroke:#2e7d32,color:#000
-    classDef run fill:#e3f2fd,stroke:#1565c0,color:#000
-    classDef gate fill:#fff8e1,stroke:#f9a825,color:#000
+    classDef c0 fill:#e3f2fd,stroke:#0d47a1,color:#000,stroke-width:2px
+    classDef c1 fill:#e8f5e9,stroke:#1b5e20,color:#000,stroke-width:2px
+    classDef c2 fill:#fff3e0,stroke:#e65100,color:#000,stroke-width:2px
+    classDef c3 fill:#fce4ec,stroke:#880e4f,color:#000,stroke-width:2px
+    classDef c4 fill:#ede7f6,stroke:#4a148c,color:#000,stroke-width:2px
+    classDef c5 fill:#e0f7fa,stroke:#006064,color:#000,stroke-width:2px
+
+
+
+
     subgraph REC["Record, do not hand-edit the manifest"]
         RV["review · approval · tracker<br/>ac · paths · decision · batch"]
     end
@@ -1002,9 +1574,14 @@ flowchart TB
     end
     REC --> GATE
     RUN --> GATE
-    class RV rec
-    class RR run
-    class GG gate
+    class REC c0
+    class RV c1
+    class RUN c2
+    class RR c3
+    class GATE c4
+    class GG c5
+    linkStyle 0 stroke:#1565c0,stroke-width:3px
+    linkStyle 1 stroke:#2e7d32,stroke-width:3px
 ```
 
 | Command | Rules | Checks |
@@ -1015,14 +1592,14 @@ flowchart TB
 | `change-scope` | SCP-001..003 | changed files inside `scope.approved_paths`; CI/build/deploy/config files always need `scope_change` |
 | `test-integrity` | TIN-001..009 | JUnit/TestNG and Jest/Vitest/Mocha: removed, disabled or focused tests, fewer assertions, deleted files; `--strict` for refactors. The first clean pass freezes the test tree (TIN-009), including an empty map |
 | `diff-coverage` | DCV-001..006 | JaCoCo XML or lcov.info + git diff: share of changed lines tested, missing files, stale reports; a class the module's JaCoCo excludes leave out at the base is DCV-006 (not measured) |
-| `trace` | TRC-001..010 | AC to code to test to result; `depends_on.task` also reads that task's `test_results` (TRC-010) |
+| `trace` | TRC-001..011 | AC to code to test to result; `depends_on.task` also reads that task's `test_results` (TRC-010). An nfr that states a time or latency limit needs a test whose result is PASS (TRC-011); without that link it blocks (TRC-002) |
 | `coding-standards` | STD-001..005 | repo's own spotless/checkstyle/eslint/prettier must have a fresh `adlc run` record; production diff must not add debug leftovers; blocks review |
-| `robustness` | ROB-001..007 | empty/swallowed catch (`Exception`, `RuntimeException`, `Throwable`, `Error`, or a multi-catch with one of them), raw throws Exception, sleep on the hot path; `implementation.robustness` (handler reuse + hot-path notes); api AC error-path test PASS. A finding the user accepted is APPROVED from the task's `approvals.yaml` (`adlc approval add --rule ROB-002 --target <file>:<line> [--ac AC-1]`), so the gate passes and the task can leave DETERMINISTIC_VALIDATION; an approval naming an AC not on the task is not honoured (ROB-007) |
-| `requirement-clarity` | REQ-001..007 | story/bug key, observable ACs, no TBD/should-work; a refactor AC must name endpoint, error, auth, and a green or pass result (REQ-007) |
+| `robustness` | ROB-001..008 | empty/swallowed catch (`Exception`, `RuntimeException`, `Throwable`, `Error`, or a multi-catch with one of them), raw throws Exception, sleep on the hot path; a repository, jdbc, or entity-manager call added inside a `for`, `while`, or `forEach` (ROB-008); `implementation.robustness` (handler reuse + hot-path notes); api AC error-path test PASS. A finding the user accepted is APPROVED from the task's `approvals.yaml` (`adlc approval add --rule ROB-008 --target <file>:<line> [--ac AC-1]`), so the gate passes and the task can leave DETERMINISTIC_VALIDATION; an approval naming an AC not on the task is not honoured (ROB-007) |
+| `requirement-clarity` | REQ-001..008 | story/bug key, observable ACs, no TBD/should-work; a refactor AC must name endpoint, error, auth, and a green or pass result (REQ-007). A time or latency limit written as an ordinary criterion, with `nfr` not set, blocks (REQ-008) |
 | `integration-disposition` | INT-001..006 | feature reuse/extend/build/none rows; blocks leaving IMPACT_ANALYSIS |
 | `dependencies-merged` | HD-001..002 | feature dependency SHAs are ancestors of the chosen base; blocks entering IMPLEMENTATION |
 | `requirement-fit` | RFT-001..005 | AC observables in the diff **and** a changed test; blocks review |
-| `branch-env` | BEV-001..005 | branch-build env named; released host refused (Q8) unless an attributed `branch_environment` exception; `local-test-rig` only for a test-rig-only change |
+| `branch-env` | BEV-001..006 | branch-build env named; a local-stack or branch-deployed env needs an `http` or `https` URL (BEV-006); released host refused (Q8) unless an attributed `branch_environment` exception; `local-test-rig` only for a test-rig-only change |
 | `defect-reports` | DEF-001..003 | secret-scanned defect attachments |
 | `adapter-check` | ADP-001 | installed adapter matches `adapters/` (`--sync` re-renders) |
 | `skill-surface` | HRN-001..004, OVL-001..002, SCN-001..002, LFT-001..005 | Claude skill and Cursor rule load (description cap 1024, body estimate 5000 tokens); operating-prompt rule ids are in both copies; invisible Unicode and role-tags in `skills/`, `agents/`, `knowledge/`; skill lift is recorded and does not fail the merge (`evals/skill-lift.md`) |
@@ -1039,6 +1616,7 @@ flowchart TB
 | `secrets` | SEC-001..005 | gitleaks when present; values never printed; the gate scores added lines only; role lists (`mosip.role.*`, `A,B`) are not credentials; reviewed false positives by `sha256:<fingerprint>` in `.adlc/secrets-allow.txt` |
 | `tools` | TOOL-000..003 | capabilities from `core/tools.yaml` + active pack overlay; numbered enable steps; `--task-type` (default: the active task's) skips what only other task types need (TOOL-003) |
 | `pack` | PCK-001..002 | show / list / `--set` product pack (`mosip` default, `generic` for a non-MOSIP repo) |
+| `models` | MDL-001..002 | `adlc models` prints the model for each state. `adlc models set --state <STATE> --model <id>` writes `<module>/.adlc/models.yaml` before a run. `top` / `mid` / `small` are `opus` / `sonnet` / `haiku`; any other value is the model id. A state not in the file stays `opus`. An unknown state is MDL-001 |
 | `usage` | USE-001..018 | token usage and the budget stop; per task type and L3/L4 (`core/usage-budget.yaml`); wall-clock and session caps (USE-015/016); a subagent is refused before it starts when the remaining budget cannot cover `per_subagent` or `reserve_min` (USE-014/015); a subagent already over `per_subagent` or `context_warn` blocks the next call (USE-014); models seen in transcripts (USE-018). An attributed `token_budget` exception (`adlc approval add --exception --gate token_budget [--budget-limit <tokens>]`, or a standing approval naming the gate) turns USE-003/004/015 and the USE-014 reserve refusal into WARN naming the exception; past `--budget-limit` they block again. USE-011 and USE-014 for one oversized subagent stay BLOCK |
 | `discover` | DSC-001..009, ONB-008..010 | module onboarding drafts. After discovery, a missing dependency scanner, a missing `local-dev-setup/docker-compose.yml`, or no `helm` on PATH is a warning. A `helm/**` change needs `evidence/helm-template.json` with `helm template` and `ct lint` (HELM-001) |
 | `guard` | GRD-001..017 | commit/push/PR gated; **GRD-005** `git commit -s` because DCO checks the human author; **GRD-010** refuses `Co-authored-by` for the same reason; **GRD-014** `packet submit` only from a specialist (`ADLC_SUBAGENT=1`); **GRD-015** the orchestrator does not write `packets/<STATE>.md`; **GRD-016** the orchestrator does not `sed` `src/` or tests; **GRD-017** a tracker write needs its approval first; **GRD-011** a dirty path outside `approved_paths` after a shell |
@@ -1048,7 +1626,7 @@ flowchart TB
 | `resume` | TSK-009 | `adlc resume [<id>]`: writes `HANDOVER.md` from the manifest (state, open findings, attempts, next commands) and makes the task active; run it instead of writing a hand-over |
 | `rails` | RAIL-001 | proves the refusals still fire: subagent approval (APR-003), force-push, secret redaction, a missing escalation approval, an empty test freeze (TIN-009), and a budget reserve (USE-014/015) |
 | `as-built record` | ASB-001..002 | records `evidence/as-built.json` for the current HEAD so IMPLEMENTATION can proceed after the person has reviewed the move |
-| `gates refresh` | GAT-001..004 | re-runs the gates a command decides and records the result; `--all` after a code change, `--rerun` runs recorded builds and tests again. Review and human gates are never touched |
+| `gates refresh` | GAT-001..004 | re-runs the gates a command decides and records the result. Read-only gates for that state run together (up to four); `deterministic_validation` runs after the checks it reads. `--all` after a code change, at the quality gate. `--rerun` runs one recorded build or unit suite at a time, before those reads, and never re-runs system tests. Review and human gates are never touched |
 | `task activate` / `worktree` | TSK-008, TSK-010 | pin the active task in `.adlc-work/active-task`; create a task worktree a session can run in (ADR-0009) |
 | `practice` | SMK-001, PTH-001, API-001, EOL-001, AUTH-001..002, RUN-001, TST-001, PKG-001, CFG-003, LOG-001, ACT-001 | smoke producers, URL-built paths, removed or end-of-life APIs (`core/dependency-policy.yaml`), token failures that are not 401, auth handlers that return success, a catch that exits 0, a web test that only asserts success, packaged credentials, empty secret or role keys, info logs of a body or address, actuator `restart`/`refresh`/`*` |
 | `http-contract` | ADV-001..002, ROLE-001..002 | every `@ControllerAdvice` and its `@Order` (including `Advice.class` in jars); a source `@Order` needs 401 and 403 in evidence; `authorizedRoles.getX()` must have a test-config value; HTTP status base vs branch when both records exist |
@@ -1070,8 +1648,18 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-    classDef old fill:#f3e5f5,stroke:#6a1b9a,color:#000
-    classDef new fill:#e8f5e9,stroke:#2e7d32,color:#000
+    classDef c0 fill:#e3f2fd,stroke:#0d47a1,color:#000,stroke-width:2px
+    classDef c1 fill:#e8f5e9,stroke:#1b5e20,color:#000,stroke-width:2px
+    classDef c2 fill:#fff3e0,stroke:#e65100,color:#000,stroke-width:2px
+    classDef c3 fill:#fce4ec,stroke:#880e4f,color:#000,stroke-width:2px
+    classDef c4 fill:#ede7f6,stroke:#4a148c,color:#000,stroke-width:2px
+    classDef c5 fill:#e0f7fa,stroke:#006064,color:#000,stroke-width:2px
+    classDef c6 fill:#fff8e1,stroke:#f57f17,color:#000,stroke-width:2px
+    classDef c7 fill:#fbe9e7,stroke:#bf360c,color:#000,stroke-width:2px
+
+
+
+
     A["Old service"] --> M["Merged tree"]
     B["Other old service"] --> M
     M --> CM["config-merge<br/>each changed key"]
@@ -1081,23 +1669,59 @@ flowchart LR
     BN --> D
     CP --> D
     D --> PR["COMMIT_PR"]
-    class A,B old
-    class M,D,PR new
+    class A c0
+    class M c1
+    class B c2
+    class CM c3
+    class BN c4
+    class CP c5
+    class D c6
+    class PR c7
+    linkStyle 0 stroke:#1565c0,stroke-width:3px
+    linkStyle 1 stroke:#2e7d32,stroke-width:3px
+    linkStyle 2 stroke:#e65100,stroke-width:3px
+    linkStyle 3 stroke:#6a1b9a,stroke-width:3px
+    linkStyle 4 stroke:#00838f,stroke-width:3px
+    linkStyle 5 stroke:#c62828,stroke-width:3px
+    linkStyle 6 stroke:#4527a0,stroke-width:3px
+    linkStyle 7 stroke:#ef6c00,stroke-width:3px
+    linkStyle 8 stroke:#00695c,stroke-width:3px
 ```
 
 A local stack command (`docker compose`, `compose up`, `spring-boot:run`, `bootRun`) may only bind `localhost`, `127.0.0.1`, `0.0.0.0`, `::1`, or `host.docker.internal` (STK-001). Leaving IMPACT_ANALYSIS requires every open question to be quoted by a decision (PKT-007). A refactor that enters IMPLEMENTATION needs `evidence/baseline-unit.json` on the base commit (BLN-001). `service-consolidation` needs a decision for each clash before COMMIT_PR (CON-001). `adlc manifest --next` marks the default move and lists gates that are still not PASS (NXT-005).
 
 ---
 
-## 12. Evidence and token usage
+## <span style="background:#e0f7fa;color:#006064;border-left:8px solid #006064;padding:3px 12px;border-radius:6px">12. Evidence and token usage</span>
 
 ```mermaid
 flowchart LR
+    classDef c0 fill:#e3f2fd,stroke:#0d47a1,color:#000,stroke-width:2px
+    classDef c1 fill:#e8f5e9,stroke:#1b5e20,color:#000,stroke-width:2px
+    classDef c2 fill:#fff3e0,stroke:#e65100,color:#000,stroke-width:2px
+    classDef c3 fill:#fce4ec,stroke:#880e4f,color:#000,stroke-width:2px
+    classDef c4 fill:#ede7f6,stroke:#4a148c,color:#000,stroke-width:2px
+    classDef c5 fill:#e0f7fa,stroke:#006064,color:#000,stroke-width:2px
+
+
+
+
     CMD["adlc run"] --> REC["evidence/*.json<br/>exit, commit, checks"]
-    REC --> LOG["*.log"]
+    REC --> LOG["*.log<br/>the agent does not read this"]
     REC --> RPT["reports/ copies"]
     REC --> SHOW["adlc show<br/>PASS and FAIL lines"]
     REC --> GATE["gate stamp<br/>inputs_hash + commit"]
+    class CMD c0
+    class REC c1
+    class LOG c2
+    class RPT c3
+    class SHOW c4
+    class GATE c5
+    linkStyle 0 stroke:#1565c0,stroke-width:3px
+    linkStyle 1 stroke:#2e7d32,stroke-width:3px
+    linkStyle 2 stroke:#e65100,stroke-width:3px
+    linkStyle 3 stroke:#6a1b9a,stroke-width:3px
+    linkStyle 4 stroke:#00838f,stroke-width:3px
 ```
 
 **Evidence the model cannot fabricate.** Builds and tests run through the recorder:
@@ -1128,20 +1752,30 @@ python -m adlc service stop --name packetcreator
 
 ```mermaid
 flowchart LR
-    classDef wt fill:#f3e5f5,stroke:#6a1b9a,color:#000
-    classDef task fill:#e8f5e9,stroke:#2e7d32,color:#000
-    classDef cmd fill:#e3f2fd,stroke:#1565c0,color:#000
+    classDef c0 fill:#e3f2fd,stroke:#0d47a1,color:#000,stroke-width:2px
+    classDef c1 fill:#e8f5e9,stroke:#1b5e20,color:#000,stroke-width:2px
+    classDef c2 fill:#fff3e0,stroke:#e65100,color:#000,stroke-width:2px
+    classDef c3 fill:#fce4ec,stroke:#880e4f,color:#000,stroke-width:2px
+    classDef c4 fill:#ede7f6,stroke:#4a148c,color:#000,stroke-width:2px
+    classDef c5 fill:#e0f7fa,stroke:#006064,color:#000,stroke-width:2px
+    classDef c6 fill:#fff8e1,stroke:#f57f17,color:#000,stroke-width:2px
+    classDef c7 fill:#fbe9e7,stroke:#bf360c,color:#000,stroke-width:2px
+    classDef c8 fill:#f1f8e9,stroke:#33691e,color:#000,stroke-width:2px
+
+
+
+
 
     subgraph WT["Task worktrees (temporary)"]
-        B["base worktree<br/>api-test/testng-report/*.html"]:::wt
-        BR["branch worktree<br/>api-test/testng-report/*.html<br/>target/surefire-reports/TEST-*.xml"]:::wt
+        B["base worktree<br/>api-test/testng-report/*.html"]
+        BR["branch worktree<br/>api-test/testng-report/*.html<br/>target/surefire-reports/TEST-*.xml"]
     end
-    RUN["adlc run --out evidence/system-tests-&lt;x&gt;.json<br/>--timeout --fail-on"]:::cmd
-    REG["adlc regression --out<br/>evidence/full-regression.json"]:::cmd
+    RUN["adlc run --out evidence/system-tests-&lt;x&gt;.json<br/>--timeout --fail-on"]
+    REG["adlc regression --out<br/>evidence/full-regression.json"]
     subgraph EV["&lt;clone&gt;/.adlc-work/tasks/&lt;id&gt;/evidence/ (kept)"]
-        R1["reports/system-tests-&lt;x&gt;/<br/>every report the run wrote"]:::task
-        R2["reports/full-regression/base/ + branch/<br/>the reports that were compared"]:::task
-        J["*.json records + *.log"]:::task
+        R1["reports/system-tests-&lt;x&gt;/<br/>every report the run wrote"]
+        R2["reports/full-regression/base/ + branch/<br/>the reports that were compared"]
+        J["*.json records + *.log"]
     end
     B --> RUN
     BR --> RUN
@@ -1151,6 +1785,23 @@ flowchart LR
     BR --> REG
     REG --> R2
     REG --> J
+    class WT c0
+    class B c1
+    class BR c2
+    class RUN c3
+    class REG c4
+    class EV c5
+    class R1 c6
+    class R2 c7
+    class J c8
+    linkStyle 0 stroke:#1565c0,stroke-width:3px
+    linkStyle 1 stroke:#2e7d32,stroke-width:3px
+    linkStyle 2 stroke:#e65100,stroke-width:3px
+    linkStyle 3 stroke:#6a1b9a,stroke-width:3px
+    linkStyle 4 stroke:#00838f,stroke-width:3px
+    linkStyle 5 stroke:#c62828,stroke-width:3px
+    linkStyle 6 stroke:#4527a0,stroke-width:3px
+    linkStyle 7 stroke:#ef6c00,stroke-width:3px
 ```
 
 The records list the copies (`reports`, `baseline_copy`, `candidate_copy`) and the gates check the copies, so the base
@@ -1193,7 +1844,7 @@ sessions is covered. `usage.md` also has a **By agent** table (main = orchestrat
 
 ---
 
-## 13. Task manifest
+## <span style="background:#fff8e1;color:#f57f17;border-left:8px solid #f57f17;padding:3px 12px;border-radius:6px">13. Task manifest</span>
 
 Each task has its own workspace, `<clone>/.adlc-work/tasks/<id>/`, inside the module clone but excluded from git and never committed. It holds `task-manifest.json`, `evidence/`, `usage.md`,
 `final-report.md` and `pr-body.md`. The schema is in `templates/task-manifest.schema.json`.
@@ -1240,7 +1891,7 @@ Main fields:
 
 ---
 
-## 14. Knowledge and module context
+## <span style="background:#fbe9e7;color:#bf360c;border-left:8px solid #bf360c;padding:3px 12px;border-radius:6px">14. Knowledge and module context</span>
 
 There is no vector index, embedding store or “agent memory” service. Shareable memory is **files in git** (team) and
 **files on disk in the task workspace** (one clone, one task). A new chat starts empty; it reloads those files.
@@ -1263,10 +1914,23 @@ There is no vector index, embedding store or “agent memory” service. Shareab
   by default (`--profile` overrides).
 - **Evidence labels:** every claim is Verified (file:line, command, report), Inferred (with reasoning) or Unknown. Secrets and raw logs are never stored.
 
-### 14.1 How agents find and share context
+### <span style="background:#e0f2f1;color:#004d40;border-bottom:3px solid #004d40;padding:1px 8px;border-radius:4px">14.1 How agents find and share context</span>
 
 ```mermaid
 flowchart LR
+    classDef c0 fill:#e3f2fd,stroke:#0d47a1,color:#000,stroke-width:2px
+    classDef c1 fill:#e8f5e9,stroke:#1b5e20,color:#000,stroke-width:2px
+    classDef c2 fill:#fff3e0,stroke:#e65100,color:#000,stroke-width:2px
+    classDef c3 fill:#fce4ec,stroke:#880e4f,color:#000,stroke-width:2px
+    classDef c4 fill:#ede7f6,stroke:#4a148c,color:#000,stroke-width:2px
+    classDef c5 fill:#e0f7fa,stroke:#006064,color:#000,stroke-width:2px
+    classDef c6 fill:#fff8e1,stroke:#f57f17,color:#000,stroke-width:2px
+    classDef c7 fill:#fbe9e7,stroke:#bf360c,color:#000,stroke-width:2px
+    classDef c8 fill:#f1f8e9,stroke:#33691e,color:#000,stroke-width:2px
+
+
+
+
     CODE["Module source + git"]
     SEARCH["Read · Grep · Glob · git"]
     DISC["adlc discover<br/>onboarding only"]
@@ -1290,6 +1954,28 @@ flowchart LR
     MOD --> TEAM
     PACK --> TEAM
     TASK -.->|"only if they share the clone"| TEAM
+    class CODE c0
+    class SEARCH c1
+    class DISC c2
+    class MOD c3
+    class PACK c4
+    class TASK c5
+    class DEV c6
+    class QA c7
+    class TEAM c8
+    linkStyle 0 stroke:#1565c0,stroke-width:3px
+    linkStyle 1 stroke:#2e7d32,stroke-width:3px
+    linkStyle 2 stroke:#e65100,stroke-width:3px
+    linkStyle 3 stroke:#6a1b9a,stroke-width:3px
+    linkStyle 4 stroke:#00838f,stroke-width:3px
+    linkStyle 5 stroke:#c62828,stroke-width:3px
+    linkStyle 6 stroke:#4527a0,stroke-width:3px
+    linkStyle 7 stroke:#ef6c00,stroke-width:3px
+    linkStyle 8 stroke:#00695c,stroke-width:3px
+    linkStyle 9 stroke:#ad1457,stroke-width:3px
+    linkStyle 10 stroke:#0277bd,stroke-width:3px
+    linkStyle 11 stroke:#558b2f,stroke-width:3px
+    linkStyle 12 stroke:#d84315,stroke-width:3px
 ```
 
 #### Which tool searches the code
@@ -1374,7 +2060,7 @@ instead. Secrets, tokens, personal data and raw reports never go in, either laye
 
 ---
 
-## 15. Adapters and installation
+## <span style="background:#f1f8e9;color:#33691e;border-left:8px solid #33691e;padding:3px 12px;border-radius:6px">15. Adapters and installation</span>
 
 The adapter is only tool syntax. Policy stays in this repository. **Which adapter you install decides how you start the crew**
 ([How you start it](#how-you-start-it-cursor-claude-or-terminal)): Cursor and Claude Code start it from a chat; the terminal
@@ -1412,22 +2098,23 @@ dependency-upgrade):
 
 ---
 
-## 16. Running a task, step by step
+## <span style="background:#f3e5f5;color:#6a1b9a;border-left:8px solid #6a1b9a;padding:3px 12px;border-radius:6px">16. Running a task, step by step</span>
 
 Start this in **Cursor or Claude Code**, not with a terminal command ([How you start it](#how-you-start-it-cursor-claude-or-terminal)).
 
-1. **Ask:** "fix MOSIP-12345", "add API tests for story X", "upgrade kernel-core to 1.3.0".
-2. **Intake:** the orchestrator checks tools, classifies the task, creates `.adlc-work/tasks/<id>/task-manifest.json` and starts the usage marks.
-3. **Questions:** it asks for anything ambiguous and for the **upstream base branch**.
-4. **Design** (feature, migration): you approve material design choices.
-5. **Tests first:** tests are designed from the ACs. A bug fix gets a failing reproduction.
-6. **Build:** the developer implements in a worktree, inside the approved paths, with unit, component and coverage evidence.
-7. **Reviews:** two independent reviews in different contexts.
-8. **Quality gate:** every required gate must have evidence before the commit.
-9. **Commit, push, PR:** each needs your approval. The PR is watched until CI is green and no valid comment is open.
-10. **Report:** knowledge update and final report, with token usage per stage and step.
+1. **Model:** from the module checkout, `adlc models` shows `opus` for every state. Change one before the task with `adlc models set --state IMPLEMENTATION --model sonnet`. See [Set the model for each stage](#set-the-model-for-each-stage).
+2. **Ask:** "fix MOSIP-12345", "add API tests for story X", "upgrade kernel-core to 1.3.0".
+3. **Intake:** the orchestrator checks tools, classifies the task, creates `.adlc-work/tasks/<id>/task-manifest.json` and starts the usage marks.
+4. **Questions:** it asks for anything ambiguous and for the **upstream base branch**.
+5. **Design** (feature, migration): you approve material design choices.
+6. **Tests first:** tests are designed from the ACs. A bug fix gets a failing reproduction.
+7. **Build:** the developer implements in a worktree, inside the approved paths, with unit, component and coverage evidence. After that unit run, `adlc gates refresh --state DETERMINISTIC_VALIDATION` runs the independent checks together, and `--state UNIT_INTEGRATION_TEST` records diff-coverage.
+8. **Reviews:** two independent reviews in different contexts.
+9. **Quality gate:** every required gate must have evidence before the commit.
+10. **Commit, push, PR:** each needs your approval. The PR is watched until CI is green and no valid comment is open.
+11. **Report:** knowledge update and final report, with token usage per stage and step.
 
-### Use it for your module
+### <span style="background:#f9fbe7;color:#827717;border-bottom:3px solid #827717;padding:1px 8px;border-radius:4px">Use it for your module</span>
 
 Everything in `core/`, `agents/` and most validators is **module**-independent. MOSIP TestRig / CoverageCli / the
 application map are the **pack**, not core — switch with `python -m adlc pack --set generic` for a non-MOSIP
@@ -1465,7 +2152,7 @@ separate task with its own branch and PR.
 
 ---
 
-## 17. Repository layout
+## <span style="background:#e1f5fe;color:#01579b;border-left:8px solid #01579b;padding:3px 12px;border-radius:6px">17. Repository layout</span>
 
 ```
 adlc/
@@ -1474,7 +2161,7 @@ adlc/
 │   ├── principles.md            39 rules (18 from the SDET pilot, 21 for the full SDLC)
 │   ├── workflow.yaml            the state machine, guards, forced escalation, linked changes
 │   ├── workflows/               feature · bug-fix · bug-fix-fast · refactor · dependency-upgrade · database-migration · incident · release · test-automation · module-onboarding · documentation · dev-tooling · service-consolidation
-│   ├── models.yaml              top / mid / small tier per agent and state
+│   ├── models.yaml              default model for every state (top / opus); a module overrides one state in its own .adlc/models.yaml
 │   ├── dependency-policy.yaml   removed symbols and end-of-life majors (`adlc practice`)
 │   ├── principles.summary.md    the short form read after INTAKE
 │   ├── quality-gates.yaml       gates (clarity, fit, branch-env, defect-reports included)
@@ -1499,13 +2186,13 @@ adlc/
 ├── scripts/                     setup.bat · setup.sh  (one-time prereqs + optional adapter install)
 ├── knowledge/                   decisions/ (ADR-0001..0008) · frameworks/ · mosip/ · known-issues/
 ├── evals/                       task-scenarios/scenarios.yaml (EV-01..70) · frozen-pack.yaml · cold-start.md · q8-local-stack.md · expected-outcomes/
-├── ci/                          GitHub workflow spec (a maintainer with workflow scope copies it to `.github/workflows/adlc.yml`)
+├── ci/                          GitHub workflow spec, kept equal to `../.github/workflows/adlc.yml`
 └── tasks/                       task workspaces for an ADLC Framework clone (git-ignored); plugin users: <clone>/.adlc-work/tasks/
 ```
 
 ---
 
-## 18. Pilots and lessons
+## <span style="background:#ffebee;color:#b71c1c;border-left:8px solid #b71c1c;padding:3px 12px;border-radius:6px">18. Pilots and lessons</span>
 
 | | PILOT-001 (SDET Architect Assistant) | PILOT-002 (this agent) |
 |---|---|---|
@@ -1539,7 +2226,7 @@ adlc/
 
 ---
 
-## 19. Status, limits and open questions
+## <span style="background:#e8eaf6;color:#1a237e;border-left:8px solid #1a237e;padding:3px 12px;border-radius:6px">19. Status, limits and open questions</span>
 
 | Phase | Status |
 |---|---|
@@ -1557,4 +2244,4 @@ adlc/
 - `adlc start` is a conductor (next `--to`). It does not invoke a model.
 - Frozen pack + two-model check is rails-only (`evals --pack frozen --run` on Cursor and on Claude).
 - Cursor has no API transcript (USE-006). `manifest --apply` stamps a usage_mark; missing marks fail USE-009.
-- GitHub Actions for this repo is the spec at `ci/adlc.yml`. A maintainer with workflow scope copies it to `.github/workflows/`.
+- GitHub Actions is `.github/workflows/adlc.yml`, the same text as `ci/adlc.yml`. It runs when that file is on the default branch.

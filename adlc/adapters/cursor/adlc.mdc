@@ -9,8 +9,13 @@ Core: `{{CORE}}`.
 
 **Token fire-break (every turn):** after INTAKE do not re-read `principles.md`, this whole rule, or every agent file.
 Load only the current state's one contract, module `.adlc/development/local-context.md`, the manifest, and FAIL findings.
-Never paste reports/logs/validator JSON. Never poll. One specialist. One question. `adlc usage --mark` each step;
-if `adlc usage` FAILs the budget, STOP (WAITING_FOR_USER: continue / split / abort).
+Never paste reports/logs/validator JSON. Never poll. One specialist. One question. One chat until fresh-context
+review, which is a new chat. At each state boundary, compact or `adlc resume <id>`. `adlc usage --mark` each step;
+if `adlc usage` FAILs, STOP (WAITING_FOR_USER: continue / split / abort). That includes USE-015 when the wall clock
+passes `wall_min` (240 minutes on a bug-fix), even when the only token finding is USE-006.
+Before the task, `adlc models` shows the model for each state. The default is the strongest (`opus`). Set one with
+`adlc models set --state <STATE> --model <id>` (written to the module's `.adlc/models.yaml`). `adlc status` names the
+model for the current state. Switch this chat to that model before the state. Fresh-context review is a new chat.
 
 **Search, clip, hand off (every turn):**
 - Find code with Read / Grep / Glob after `local-context.md`. Do not `cat` / `find` / `rg` a tree into the chat.

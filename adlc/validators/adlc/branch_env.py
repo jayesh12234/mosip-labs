@@ -7,6 +7,7 @@ kind, names a released-only env as if it were the branch, or defers without an e
   BEV-002  post-merge-deferred without an attributed system_tests exception                        BLOCK
   BEV-003  environment_kind is branch-deployed-env or local-stack but test_plan.environment empty  BLOCK
   BEV-004  environment string names a released-only host (api-internal.released) as if it were the branch  BLOCK
+  BEV-006  local-stack or branch-deployed-env whose environment is not an http(s) URL                   BLOCK
            (an attributed `branch_environment` exception covers it: the finding is APPROVED and the gate PASSes)
   BEV-005  local-test-rig while a changed file is outside the test rig (api-test/, apitest-commons/, UI/DSL rigs),
            or no implementation.changed_files recorded                                                    BLOCK
@@ -25,6 +26,7 @@ from pathlib import Path
 from .result import BLOCK, Result
 
 RELEASED_HOST = re.compile(r"api-internal\.released|\.released\b|released-only", re.I)
+BRANCH_URL = re.compile(r"https?://\S+", re.I)
 
 NEEDS_ENV = {"feature", "bug-fix", "refactor", "dependency-upgrade", "database-migration", "test-automation",
              "service-consolidation"}
@@ -70,6 +72,9 @@ def run(manifest_path: str) -> Result:
             res.add("BEV-005", BLOCK, "local-test-rig is only for a change to the test rig itself: "
                     + (f"{', '.join(outside[:5])} is outside it" if outside else "record implementation.changed_files"),
                     remediation="production code needs branch-deployed-env or local-stack")
+    if kind in {"branch-deployed-env", "local-stack"} and env and not BRANCH_URL.search(env):
+        res.add("BEV-006", BLOCK, f"test_plan.environment={env!r} is not a URL for this branch",
+                remediation="set the health URL this branch actually serves, such as http://127.0.0.1:<port>/health")
     if kind in {"branch-deployed-env", "local-stack"} and env and RELEASED_HOST.search(env):
         f = res.add("BEV-004", BLOCK, f"test_plan.environment={env!r} is a released-only host; Q8 needs the BRANCH build "
                     "(local-stack docker-compose / mvn spring-boot:run, or a named dev/qa env running this image)")
