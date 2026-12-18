@@ -9,6 +9,11 @@
     ],
     "preToolUse": [
       {
+        "command": "{{PYTHON}} .cursor/hooks/adlc_hook.py shell --cursor",
+        "matcher": "Shell",
+        "failClosed": true
+      },
+      {
         "command": "{{PYTHON}} .cursor/hooks/adlc_hook.py write",
         "matcher": "Write|StrReplace|Edit",
         "failClosed": true

@@ -230,6 +230,9 @@ def test_install_cursor_writes_hooks(tmp_path):
     _install(tmp_path, "cursor")
     hooks = json.loads((tmp_path / ".cursor" / "hooks.json").read_text(encoding="utf-8"))
     assert hooks["hooks"]["beforeShellExecution"][0]["failClosed"] is True
+    shell = [h for h in hooks["hooks"]["preToolUse"] if h.get("matcher") == "Shell"]
+    assert len(shell) == 1 and shell[0]["failClosed"] is True
+    assert shell[0]["command"].endswith("adlc_hook.py shell --cursor")
     trampoline = (tmp_path / ".cursor" / "hooks" / "adlc_hook.py").read_text(encoding="utf-8")
     assert "{{CORE}}" not in trampoline
     mdc = (tmp_path / ".cursor" / "rules" / "adlc.mdc").read_text(encoding="utf-8")

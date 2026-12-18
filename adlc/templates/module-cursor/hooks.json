@@ -14,6 +14,11 @@
     ],
     "preToolUse": [
       {
+        "command": "python .cursor/adlc.py hook shell",
+        "matcher": "Shell",
+        "failClosed": true
+      },
+      {
         "command": "python .cursor/adlc.py hook write",
         "matcher": "Write|StrReplace|Edit",
         "failClosed": true

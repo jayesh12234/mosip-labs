@@ -198,7 +198,7 @@ def review_record(path: str, review: str, result: str, reviewer: str | None = No
     if review in ("design_readiness", "plan_readiness", "testcase_readiness") and os.environ.get("ADLC_SUBAGENT") != "1":
         res.add("REC-003", BLOCK, f"{review} is recorded only from the reviewer subagent",
                 remediation="the reviewer subagent runs this command itself; the hook marks a subagent's adlc "
-                            "commands (Claude Code). The main session cannot record it")
+                            "commands (Cursor preToolUse Shell, Claude Code Bash/PowerShell). The main session cannot record it")
         return res.finish()
     if review in ("implementation_review", "fresh_context_review") and os.environ.get("ADLC_SUBAGENT") == "1":
         expected = os.environ.get("ADLC_REVIEWER") or ""

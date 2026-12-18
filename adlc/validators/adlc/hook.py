@@ -89,43 +89,65 @@ def to_claude(cursor_out: dict, event: str) -> dict:
     return out
 
 
-def _mark_subagent(payload: dict) -> None:
-    """Claude Code puts `agent_id` in a hook's input when the call comes from a subagent (not the main session).
+def _subagent_ref(payload: dict) -> str:
+    """Id of the subagent making this call, or "" for the main session.
 
-    The specialist rails (GRD-014 packet submit, GRD-015 packet write, readiness reviews) read ADLC_SUBAGENT, but
-    nothing set it inside the hook process, so no subagent could ever submit a packet. The hook sets it from the input
-    for this one process and clears it otherwise, so the main session cannot claim it through its environment.
+    Claude Code sends `agent_id`. Cursor sends `parent_agent_id` on a Task subagent's hooks (that value is the
+    parent). The subagent's own id is `conversation_id`. The main session has neither field.
     """
-    if str(payload.get("agent_id") or "").strip():
+    agent = str(payload.get("agent_id") or "").strip()
+    if agent:
+        return agent
+    if str(payload.get("parent_agent_id") or "").strip():
+        return str(payload.get("conversation_id") or payload.get("session_id") or payload.get("parent_agent_id") or "").strip()
+    return ""
+
+
+def _mark_subagent(payload: dict) -> None:
+    """A subagent's hook input sets ADLC_SUBAGENT for this hook process only.
+
+    The specialist rails (GRD-014 packet submit, GRD-015 packet write, readiness reviews) read ADLC_SUBAGENT.
+    Nothing else set it inside the hook process, so no subagent could ever submit a packet. The hook sets it from
+    the input for this one process and clears it otherwise, so the main session cannot claim it through its environment.
+    """
+    if _subagent_ref(payload):
         os.environ["ADLC_SUBAGENT"] = "1"
     else:
         os.environ.pop("ADLC_SUBAGENT", None)
 
 
+def _command_prefix(tool: str, agent: str) -> str:
+    """Shell syntax that sets the mark in the process that runs the command.
+
+    Cursor's Shell tool is PowerShell on Windows and a POSIX shell elsewhere. Claude names Bash or PowerShell.
+    """
+    if tool == "PowerShell" or (tool == "Shell" and os.name == "nt"):
+        return f"$env:ADLC_SUBAGENT='1'; $env:ADLC_REVIEWER='{agent}'; "
+    return f"export ADLC_SUBAGENT=1 ADLC_REVIEWER={agent}; "
+
+
 def mark_subagent_command(payload: dict, out: dict) -> dict:
-    """B106: carry the subagent mark into the adlc command a subagent runs.
+    """B106 / B169: carry the subagent mark into the adlc command a subagent runs.
 
     `_mark_subagent` sets ADLC_SUBAGENT only inside the hook process. The checks inside the command itself (REC-003
     readiness reviews, APR-003 in approval add and decide) read the command's own environment, which never had it, so
-    a reviewer subagent could not record its review. For an allowed Bash or PowerShell call from a subagent that runs
-    adlc, the hook rewrites the command to set the variable first (Claude Code `updatedInput`). The main session
-    never gets it, and GRD-017 still refuses a main-session command that sets it.
+    a reviewer subagent could not record its review. For an allowed shell call from a subagent that runs adlc, the
+    hook rewrites the command to set the variable first (Claude Code `updatedInput`, Cursor `preToolUse` `updated_input`).
+    Cursor `beforeShellExecution` cannot change the command. The main session never gets the mark, and GRD-017 still
+    refuses a main-session command that sets it.
     """
-    if not str(payload.get("agent_id") or "").strip() or out.get("permission", "allow") != "allow":
+    raw = _subagent_ref(payload)
+    if not raw or out.get("permission", "allow") != "allow":
         return out
     tool = str(payload.get("tool_name") or "")
     inp = payload.get("tool_input") if isinstance(payload.get("tool_input"), dict) else None
     command = str((inp or {}).get("command") or "")
-    if tool not in ("Bash", "PowerShell") or "adlc" not in command.lower() or "ADLC_SUBAGENT" in command:
+    if tool not in ("Bash", "PowerShell", "Shell") or "adlc" not in command.lower() or "ADLC_SUBAGENT" in command:
         return out
     # B121: REC-005 takes an implementation / fresh-context reviewer's id from ADLC_REVIEWER, and nothing set it,
-    # so no reviewer subagent could record its review. The id is the subagent's own agent_id, never a typed value.
-    agent = re.sub(r"[^A-Za-z0-9_.-]", "", str(payload.get("agent_id") or ""))[:80]
-    if tool == "PowerShell":
-        prefix = f"$env:ADLC_SUBAGENT='1'; $env:ADLC_REVIEWER='{agent}'; "
-    else:
-        prefix = f"export ADLC_SUBAGENT=1 ADLC_REVIEWER={agent}; "
-    return {**out, "permission": "allow", "updated_input": {**inp, "command": prefix + command}}
+    # so no reviewer subagent could record its review. The id is this subagent's own id, never a typed value.
+    agent = re.sub(r"[^A-Za-z0-9_.-]", "", raw)[:80]
+    return {**out, "permission": "allow", "updated_input": {**inp, "command": _command_prefix(tool, agent) + command}}
 
 
 def _agent_target(payload: dict) -> str:
@@ -361,11 +383,24 @@ def main(argv: list[str] | None = None) -> int:
     except json.JSONDecodeError:
         payload = {}
     protocol = detect_protocol(payload, flag_claude, flag_cursor)
+    # The mark is for this hook process only. Restore whatever the caller had so a later command in the same
+    # interpreter (the test runner) is not treated as a subagent.
+    previous_mark = os.environ.get("ADLC_SUBAGENT")
+    try:
+        return _dispatch(mode, payload, protocol, plugin)
+    finally:
+        if previous_mark is None:
+            os.environ.pop("ADLC_SUBAGENT", None)
+        else:
+            os.environ["ADLC_SUBAGENT"] = previous_mark
+
+
+def _dispatch(mode: str, payload: dict, protocol: str, plugin: bool) -> int:
     _mark_subagent(payload)
     if mode == "auto":
         mode = detect_mode(payload)
     out = handle_plugin(mode, payload) if plugin else handle(mode, payload)
-    if protocol == "claude" and mode == "shell":
+    if mode == "shell":
         out = mark_subagent_command(payload, out)
     if out.get("additional_context") == "":
         return 0                                   # nothing to say: print nothing
